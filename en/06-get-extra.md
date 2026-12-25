@@ -1580,7 +1580,7 @@ The API returns these error messages literally (in Russian):
 |------|-----|----------|
 | `id` | integer | Additional status identifier |
 | `name` | string | Additional status name |
-| `parent_status` | integer | Main order status the additional status belongs to (1 — new, 2 — sent, 3 — delivered, 4 — closed, 5 — cancelled) |
+| `parent_status` | integer | Main order status the additional status belongs to (1 — new, 2 — sent, 3 — delivered, 4 — returned, 5 — cancelled) |
 
 > **How to determine which values are available for a specific order:**
 > 1. Take the order's main status (`status`) and its current `additionalStatus` field from [`getOrder`](04-get-orders.md#926-getorder--orders).

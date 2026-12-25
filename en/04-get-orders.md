@@ -165,7 +165,7 @@
 }
 ```
 > Pass an array of statuses. Default `[1]` (new only).  
-> Statuses: `1` — new, `2` — sent, `3` — delivered, `4` — closed, `5` — cancelled (see "Order statuses" table below).
+> Statuses: `1` — new, `2` — sent, `3` — delivered, `4` — returned, `5` — cancelled (see "Order statuses" table below).
 
 **9. Filter by warehouse (`filter.store`):**
 ```json
@@ -346,7 +346,7 @@
 | 1 | New |
 | 2 | Sent |
 | 3 | Delivered |
-| 4 | Closed |
+| 4 | Returned |
 | 5 | Cancelled |
 
 **Request:**
@@ -473,7 +473,7 @@
 | `CS_id` | string | Order external identifier (with branch prefix) |
 | `SD_id` | string | Order internal identifier in SalesDoc |
 | `code_1C` | string | Order code in 1C system |
-| `status` | integer | Order status (1 — new, 2 — sent, 3 — delivered, 4 — closed, 5 — cancelled) |
+| `status` | integer | Order status (1 — new, 2 — sent, 3 — delivered, 4 — returned, 5 — cancelled) |
 | **additionalStatus** | object\|null | Order additional status; `null` if no additional status is set |
 | `additionalStatus.id` | integer | Additional status identifier (see the [`getSubstatus`](06-get-extra.md#950-getsubstatus--additional-statuses-dictionary) dictionary) |
 | `additionalStatus.name` | string\|null | Additional status name; `null` if the status was deleted from the dictionary |

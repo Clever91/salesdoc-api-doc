@@ -549,7 +549,7 @@
 | 1 | New |
 | 2 | Sent |
 | 3 | Delivered |
-| 4 | Closed |
+| 4 | Returned |
 | 5 | Cancelled |
 
 #### On a contragent server
