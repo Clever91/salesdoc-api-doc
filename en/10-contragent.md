@@ -1,5 +1,7 @@
 # 📘 Contragents (17.1–17.2)
 
+**Last updated:** 2026-07-22
+
 [← Back to contents](README.md)
 
 ---

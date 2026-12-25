@@ -1,5 +1,7 @@
 # SalesDoc API V2 — Basics
 
+**Last updated:** 2026-12-25
+
 [← Back to contents](README.md)
 
 ---
@@ -31,7 +33,7 @@ SalesDoc API V2 is a programmatic interface for integrating external systems (1C
 
 - **CS_id** — internal identifier in SalesDoc (may include filial prefix)
 - **SD_id** — server-side identifier in SalesDoc (no prefix)
-- **code_1C** — external identifier in the 1C system (XML_ID)
+- **code_1C** — code of the object in the external system (e.g. 1C)
 - **Filial** — company subdivision with its own database
 - **Server type** — each SalesDoc server runs in one of two modes: **ordinary server** or **contragent server** (a two-level "contragent → salepoints" model). The type is detected by the system automatically; the integrator cannot change it. See: [Contragents](10-contragent.md)
 
@@ -129,7 +131,7 @@ All API requests share the same structure:
 | `auth.userId` | string | Yes | User ID (from `login`) |
 | `auth.token` | string | Yes | Authorization token (from `login`) |
 | `filial` | object | No | Filial data (see note below) |
-| `filial.filial_id` | string | No | Filial code (XML_ID) |
+| `filial.filial_id` | string | No | Filial code |
 | `params` | object | No | Request parameters (for GET methods) |
 | `params.limit` | int | No | Page size (default 1000) |
 | `params.page` | int | No | Page number (default 1) |
@@ -266,8 +268,8 @@ Pagination is supported only in GET methods. Parameters:
 
 | Type | Default | Description |
 |------|:-------:|-------------|
-| Response limit (GET) | 1000 | Max records per page. Configurable via `response_limit_1c` on server |
-| Request limit (SET) | 250 | Max records in one SET request (per group in `data`). Returns 407 if exceeded. Configurable via `request_limit_1c` on server |
+| Response limit (GET) | 1000 | Max records per page. The limit can be changed by a SalesDoc administrator |
+| Request limit (SET) | 250 | Max records in one SET request (per group in `data`). Returns 407 if exceeded. The limit can be changed by a SalesDoc administrator |
 
 ---
 
@@ -327,7 +329,7 @@ Some GET methods support filtering by record source (SalesDoc-created, 1C-import
 | `1c` | Only records imported from 1C (with `code_1C`) |
 | `all` | All records regardless of source |
 
-> **Note:** The `include` filter works **only** in: `getClientCategory`, `getMovement`, `getVsExchange`, `getOrder`, `getConsumption`. It is ignored in other methods.
+> **Note:** The `include` filter works **only** in: `getClientCategory`, `getMovement`, `getMovementBetweenFilial`, `getVsExchange`, `getOrder`, `getConsumption`, `getContragent`. It is ignored in other methods.
 
 ---
 
@@ -345,7 +347,7 @@ When sending data (SET methods), **one** of these identifiers is enough to find 
 
 1. `CS_id` → search by internal ID
 2. `SD_id` → search by internal ID
-3. `code_1C` → search by XML_ID
+3. `code_1C` → search by code
 
 If none is found, a new record is created.
 
@@ -358,9 +360,11 @@ If none is found, a new record is created.
 | 400 | Request data error (invalid data, missing required fields) |
 | 401 | Authentication error (invalid token, user not found or inactive) |
 | 402 | Method not found (invalid method name) |
-| 403 | Method access denied (server-configured list of disabled methods) |
+| 403 | Method access denied (server-configured list of disabled methods), or changing the filial through the API is disabled (see [Server settings](#server-settings-that-affect-requests)) |
+| 404 | Object not found (returned by `getAudioFile`) |
 | 407 | Request record limit exceeded. Message may include count and limit (e.g. `Limit error::> request items: 300 limit: 250`) |
 | 429 | Rate limit exceeded. Wait; the server will lift the restriction after a period |
+| 503 | Audio storage is temporarily unavailable (returned by `getAudioFile`) |
 
 ---
 
@@ -374,6 +378,34 @@ Some methods have extra limits on request frequency or time of day:
 | `setCurrentBalance` | 3 requests per 5 minutes | — |
 | `getStockForDate` | 1 request per 5 minutes | — |
 | `getStoreLog` | 5 requests per 5 seconds; available **20:00–07:00** server time only | Returns error at other times |
+
+### Overall request rate limit
+
+The server can also limit the total number of requests per second for all API V2 methods together. The limit is configured per server. When it is exceeded, the server responds with HTTP 429 and a `Retry-After` header (seconds):
+
+```json
+{
+    "status": false,
+    "error": {
+        "code": 429,
+        "message": "Too many requests: 10 per second allowed, retry after 1 s",
+        "data": { "retryAfter": 1 }
+    }
+}
+```
+
+Wait for `retryAfter` seconds and repeat the request.
+
+### Server settings that affect requests
+
+A SalesDoc administrator can enable the following settings. All of them are off by default, and the integrator cannot change them through the API.
+
+| Setting | Effect when enabled |
+|---------|---------------------|
+| Changing the filial through the API is disabled | A request with a `filial.filial_id` other than the server's own filial is rejected with `error.code` 403 and the message `Смена филиала через API отключена для данного сервера`. Nothing is read or written. Requests without `filial` or with the server's own filial work as usual. In [`setMovingToFilial`](08-set-warehouse-orders.md#116-setmovingtofilial--move-to-filial) only the elements whose `movingTo` points to another filial are rejected |
+| Documents only for active agents | [`setOrder`](08-set-warehouse-orders.md#121-setorder--createupdate-order), [`setOrderDefect`](08-set-warehouse-orders.md#125-setorderdefect--create-return) and [`setVsExchange`](08-set-warehouse-orders.md#115-setvsexchange--exchange-vansel) reject documents of an inactive agent with the error `Agent is not active` |
+| Draft orders | Draft orders are available, see [Draft orders](08-set-warehouse-orders.md#draft-orders) |
+| Approval of draft orders | Draft orders get a separate approval step (status 9) |
 
 ---
 

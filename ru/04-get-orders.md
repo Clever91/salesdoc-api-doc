@@ -1,5 +1,7 @@
 # 📘 GET-методы — Заказы (9.26–9.28)
 
+**Последнее обновление:** 2026-12-25
+
 [← Назад к оглавлению](README.md)
 
 ---
@@ -16,6 +18,7 @@
 | `filter.include` | `sd`, `1c`, `all` — фильтр по источнику |
 | `filter.period.date.from/to` | По дате заказа |
 | `filter.period.dateLoad.from/to` | По дате документа |
+| `filter.period.dateDelivered.from/to` | По дате доставки |
 | `filter.period.dateCreate.from/to` | По дате создания (с точным временем) |
 | `filter.period.orderCreated.from/to` | По дате создания записи |
 | `filter.period.dateUpdate.from/to` | По дате обновления (из истории) |
@@ -24,11 +27,13 @@
 | `filter.store` | По складу (`CS_id` / `SD_id` / `code_1C`) |
 | `filter.trade` | По торговому направлению (`CS_id` / `SD_id`) |
 | `filter.expeditors` | Массив экспедиторов |
-| `filter.clientCategories` | Массив категорий клиентов |
+| `filter.clientCategories` | Массив категорий клиентов (`CS_id` / `SD_id`) |
 | `filter.sort.category` | `asc` / `desc` — сортировка по категориям |
 | `params.promotions` | `true` — включить данные об акциях |
-| `filter.CS_id` / `filter.SD_id` / `filter.code_1C` | Фильтр по конкретному заказу |
-| Фильтр по клиенту | `client.CS_id` / `client.SD_id` / `client.code_1C` |
+| `filter.order.CS_id` / `SD_id` / `code_1C` | Фильтр по конкретному заказу |
+| `filter.client.CS_id` / `SD_id` / `code_1C` | Фильтр по клиенту |
+
+> `date`, `dateLoad`, `dateDelivered`, `dateCreate` и `orderCreated` нельзя сочетать между собой: если передано несколько, используется только первый в этом порядке. Обязательны обе границы, `from` и `to`.
 
 **Примеры использования фильтров:**
 
@@ -166,6 +171,8 @@
 ```
 > Передаётся массив статусов. По умолчанию `[1]` (только новые).  
 > Статусы: `1` — новый, `2` — отправлен, `3` — доставлен, `4` — возврат, `5` — отменён (см. таблицу «Статусы заказов» ниже).
+>
+> [Черновики заказов](08-set-warehouse-orders.md#черновики-заказов) (статусы `8` и `9`) возвращаются только по явному запросу, например `"status": [8, 9]`.
 
 **9. Фильтр по складу (`filter.store`):**
 ```json
@@ -195,7 +202,7 @@
 }
 ```
 
-> Альтернативы для `filter.trade`: можно указать **CS_id** (например `"F1-1"`) или **code_1C** (например `"TD001"`) вместо SD_id.
+> Альтернативы для `filter.trade`: можно указать **CS_id** (например `"F1-1"`) вместо SD_id. `code_1C` не поддерживается: у торговых направлений нет кода 1С.
 
 **11. Фильтр по экспедиторам (`filter.expeditors`):**
 ```json
@@ -223,13 +230,13 @@
         "filter": {
             "clientCategories": [
                 { "SD_id": "d0_2" },
-                { "code_1C": "CAT001" }
+                { "SD_id": "d0_3" }
             ]
         }
     }
 }
 ```
-> Массив категорий клиентов.
+> Массив категорий клиентов; каждую можно указать по `CS_id` или `SD_id`. `code_1C` не поддерживается.
 
 **13. Сортировка по категориям (`filter.sort.category`):**
 ```json
@@ -267,28 +274,32 @@
 ```
 > При `promotions: true` в ответ включаются данные об акциях.
 
-**15. Фильтр по конкретному заказу (`filter.CS_id` / `filter.SD_id` / `filter.code_1C`):**
+**15. Фильтр по конкретному заказу (`filter.order`):**
 ```json
 {
     "method": "getOrder",
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
         "filter": {
-            "SD_id": "d0_300"
+            "order": { "SD_id": "d0_300" }
         }
     }
 }
 ```
 
 > Альтернативы для фильтра по заказу: можно указать **CS_id** (например `"F1-d0_300"`) или **code_1C** (например `"ORD000001"`) вместо SD_id.
+>
+> Если задан `filter.order`, все остальные фильтры, кроме `filter.client`, игнорируются: заказ возвращается с любым статусом, источником, датой и агентом.
 
-**16. Фильтр по клиенту (`client`):**
+**16. Фильтр по клиенту (`filter.client`):**
 ```json
 {
     "method": "getOrder",
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
-        "client": { "code_1C": "000000100" }
+        "filter": {
+            "client": { "code_1C": "000000100" }
+        }
     }
 }
 ```
@@ -317,8 +328,8 @@
         "limit": 50,
         "page": 1,
         "promotions": true,
-        "client": { "code_1C": "000000100" },
         "filter": {
+            "client": { "code_1C": "000000100" },
             "include": "all",
             "agent": "all",
             "status": [1, 2],
@@ -348,6 +359,8 @@
 | 3 | Доставлен |
 | 4 | Возврат |
 | 5 | Отменён |
+| 8 | Черновик |
+| 9 | Черновик на согласовании |
 
 **Запрос:**
 ```json
@@ -387,6 +400,7 @@
                 },
                 "dateCreate": "2025-06-15 10:00:00",
                 "dateDocument": "2025-06-15 10:00:00",
+                "dateDelivered": "2025-06-16 00:00:00",
                 "totalSumma": 157500.00,
                 "discountSumma": 7500.00,
                 "totalSummaAfterDiscount": 150000.00,
@@ -454,11 +468,13 @@
                         "discount": 5.0,
                         "summa": 142500.00,
                         "returned": 0.0,
+                        "extra_load": 0.0,
                         "block": 1.67
                     }
                 ],
                 "bonus": [],
-                "invoiceNumber": null
+                "invoiceNumber": null,
+                "tags": [1]
             }
         ]
     },
@@ -473,12 +489,13 @@
 | `CS_id` | string | Внешний идентификатор заказа (с префиксом филиала) |
 | `SD_id` | string | Внутренний идентификатор заказа в SalesDoc |
 | `code_1C` | string | Код заказа в системе 1С |
-| `status` | integer | Статус заказа (1 — новый, 2 — отправлен, 3 — доставлен, 4 — возврат, 5 — отменён) |
+| `status` | integer | Статус заказа (1 — новый, 2 — отправлен, 3 — доставлен, 4 — возврат, 5 — отменён, 8 — черновик, 9 — черновик на согласовании) |
 | **additionalStatus** | object\|null | Дополнительный статус заказа; `null`, если дополнительный статус не установлен |
 | `additionalStatus.id` | integer | Идентификатор дополнительного статуса (справочник — [`getSubstatus`](06-get-extra.md#950-getsubstatus--справочник-дополнительных-статусов)) |
 | `additionalStatus.name` | string\|null | Название дополнительного статуса; `null`, если статус был удалён из справочника |
 | `dateCreate` | string | Дата и время создания заказа (`YYYY-MM-DD HH:MM:SS`) |
 | `dateDocument` | string | Дата документа заказа (`YYYY-MM-DD HH:MM:SS`) |
+| `dateDelivered` | string\|null | Дата доставки |
 | `totalSumma` | float | Общая сумма заказа до скидки |
 | `discountSumma` | float | Сумма скидки |
 | `totalSummaAfterDiscount` | float | Итоговая сумма заказа после скидки |
@@ -525,7 +542,7 @@
 | **trade** | object | Объект торгового направления |
 | `trade.CS_id` | string | Внешний идентификатор торгового направления |
 | `trade.SD_id` | string | Внутренний идентификатор торгового направления |
-| `trade.code_1C` | string\|null | Код торгового направления в 1С |
+| `trade.code_1C` | null | Всегда `null`: у торговых направлений нет кода 1С |
 | **orderProducts** | array | Массив товаров в заказе |
 | `orderProducts[].product.CS_id` | string | Внешний идентификатор товара |
 | `orderProducts[].product.SD_id` | string | Внутренний идентификатор товара |
@@ -537,7 +554,27 @@
 | `orderProducts[].summa` | float | Итоговая сумма по позиции (после скидки) |
 | `orderProducts[].returned` | float | Количество возвращённого товара |
 | `orderProducts[].block` | float | Количество в блоках |
-| **bonus** | array | Массив бонусных товаров (структура аналогична `orderProducts`) |
+| `orderProducts[].extra_load` | float | Количество, загруженное сверх заказа |
+| `orderProducts[].promotions` | array\|null | Акции по строке. Только при `params.promotions` = `true`, см. ниже |
+| **bonus** | object\|array | Бонусный заказ; пустой массив `[]`, если бонусов нет |
+| `bonus.CS_id` / `bonus.SD_id` | string | Идентификатор бонусного заказа |
+| `bonus.store` | object | Склад (`CS_id`, `SD_id`, `code_1C`) |
+| `bonus.bonusProducts[].product` | object | Бонусный товар (`CS_id`, `SD_id`, `code_1C`) |
+| `bonus.bonusProducts[].quantity` | float | Количество |
+| `bonus.bonusProducts[].productPrice` | float | Цена товара |
+| `bonus.bonusProducts[].bonusId` | string | Идентификатор бонуса, см. [`getBonus`](06-get-extra.md#936-getbonus--бонусы) |
+| `tags` | array | Идентификаторы тегов, см. [`getTag`](06-get-extra.md#947-gettag--теги). `[]`, если тегов нет |
+
+**Акции (`orderProducts[].promotions`).** Каждый элемент описывает либо бонус, либо скидку:
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `bonus_id` / `bonus_name` | string | Идентификатор и название бонуса |
+| `bonus_count` | float | Количество бонуса |
+| `discount_id` / `discount_child_id` | string | Идентификатор скидки и идентификатор правила скидки |
+| `discount_name` | string | Название скидки |
+| `discount_percent` | float | Процент скидки |
+| `discount_amount` | float | Сумма скидки |
 
 > **Примечание:** поле `additionalStatus` присутствует в каждом заказе: это объект `{id, name}`, если дополнительный статус установлен, или `null`, если у заказа нет дополнительного статуса. Если установленный статус был удалён из справочника, `id` возвращается, а `name` равно `null`.
 
@@ -553,8 +590,11 @@
 |--------|----------|
 | `filter.period.date.from/to` | По дате возврата |
 | `filter.period.dateLoad.from/to` | По дате документа |
+| `filter.period.dateDelivered.from/to` | По дате доставки |
 | `filter.period.dateUpdate.from/to` | По дате обновления (из истории) |
 | `filter.status` | Массив статусов (по умолчанию `[1]`) |
+
+> `date`, `dateLoad` и `dateDelivered` нельзя сочетать между собой: если передано несколько, используется только первый в этом порядке. Обязательны обе границы, `from` и `to`.
 
 **Примеры использования фильтров:**
 
@@ -628,7 +668,7 @@
                 "date": {
                     "from": "2025-06-01",
                     "to": "2025-06-30"
-                },
+                }
             }
         }
     }
@@ -649,6 +689,7 @@
                 "status": 1,
                 "date": "2025-06-15 10:00:00",
                 "dateLoad": "2025-06-15",
+                "dateDelivered": "2025-06-15",
                 "totalSumma": 75000.00,
                 "discount": 0.00,
                 "summa": 75000.00,
@@ -679,6 +720,7 @@
                     "code_1C": "WHD001"
                 },
                 "reason": "Истёк срок годности",
+                "tags": [1],
                 "defectProducts": [
                     {
                         "product": {
@@ -710,11 +752,13 @@
 | `status` | integer | Статус документа (1–5) |
 | `date` | string | Дата и время возврата |
 | `dateLoad` | string | Дата документа |
+| `dateDelivered` | string\|null | Дата доставки |
 | `totalSumma` | float | Общая сумма до скидки |
 | `discount` | float | Сумма скидки |
 | `summa` | float | Итоговая сумма |
 | `comment` | string | Комментарий |
 | `reason` | string | Причина возврата |
+| `tags` | array | Идентификаторы тегов, см. [`getTag`](06-get-extra.md#947-gettag--теги). `[]`, если тегов нет |
 | **client** | object | Клиент |
 | `client.CS_id` | string | Идентификатор клиента |
 | `client.SD_id` | string | Серверный ID клиента |
@@ -746,9 +790,19 @@
 
 ### 9.28. `getOrderReplace` — Обмены
 
-**Описание:** Получение списка заказов на обмен (тип 3). Структура аналогична `getOrderDefect`.
+**Описание:** Получение списка заказов на обмен (тип 3).
 
-**Фильтры:** Аналогичны `getOrderDefect` (period, status).
+**Фильтры:**
+
+| Фильтр | Описание |
+|--------|----------|
+| `filter.period.date.from/to` | По дате обмена |
+| `filter.period.dateLoad.from/to` | По дате документа |
+| `filter.period.dateDelivered.from/to` | По дате доставки |
+| `filter.status` | Массив статусов (по умолчанию `[1]`) |
+
+> `date`, `dateLoad` и `dateDelivered` нельзя сочетать между собой: если передано несколько, используется только первый в этом порядке. Обязательны обе границы, `from` и `to`.
+> Фильтр `filter.period.dateUpdate` в этом методе не поддерживается.
 
 **Запрос:**
 ```json
@@ -770,9 +824,49 @@
 }
 ```
 
-**Поля ответа:**
+**Ответ:** поля документа те же, что в `getOrderDefect` (см. выше), со следующими отличиями:
 
-> Структура ответа аналогична `getOrderDefect` (см. выше), за исключением того, что `type` = `3` (обмен).
+- `type` = `3` (обмен);
+- поля `tags` нет;
+- товары возвращаются в двух массивах, `defectProducts` и `replaceProducts`.
+
+```json
+{
+    "CS_id": "F1-d0_450",
+    "SD_id": "d0_450",
+    "code_1C": "REP000001",
+    "type": 3,
+    "status": 1,
+    "defectProducts": [
+        {
+            "product": { "CS_id": "d0_15", "SD_id": "d0_15", "code_1C": "000000015" },
+            "quantity": 5,
+            "price": 15000,
+            "summa": 75000,
+            "volume": 7.5
+        }
+    ],
+    "replaceProducts": [
+        {
+            "product": { "CS_id": "d0_16", "SD_id": "d0_16", "code_1C": "000000016" },
+            "quantity": 5,
+            "price": 15000,
+            "summa": 75000,
+            "volume": 7.5
+        }
+    ]
+}
+```
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| **defectProducts** | array\|null | Товары, принятые у клиента |
+| **replaceProducts** | array\|null | Товары, выданные клиенту взамен |
+| `[].product` | object | Товар (`CS_id`, `SD_id`, `code_1C`) |
+| `[].quantity` | float | Количество |
+| `[].price` | float | Цена за единицу |
+| `[].summa` | float | Сумма по строке |
+| `[].volume` | float | Объём |
 
 ---
 

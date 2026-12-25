@@ -1,5 +1,7 @@
 # GET methods — References (9.1–9.20)
 
+**Last updated:** 2026-12-25
+
 [← Back to contents](README.md)
 
 All GET methods support pagination (`limit`, `page`), period and sort.
@@ -166,7 +168,6 @@ All GET methods support pagination (`limit`, `page`), period and sort.
 | `filter.products.code_1C` | Array of 1C codes |
 | `filter.trade.CS_id` | Trade direction ID |
 | `filter.trade.SD_id` | Trade direction SD_id |
-| `filter.trade.code_1C` | Trade direction 1C code |
 
 **Request (filter by product list):**
 ```json
@@ -197,14 +198,14 @@ All GET methods support pagination (`limit`, `page`), period and sort.
         "page": 1,
         "filter": {
             "trade": {
-                "CS_id": "F1-d0_5"
+                "CS_id": "F1-5"
             }
         }
     }
 }
 ```
 
-> Alternatives for `filter.trade`: you can use **SD_id** (e.g. `"d0_5"`) or **code_1C** (e.g. `"TD001"`) instead of CS_id.
+> Alternatives for `filter.trade`: you can use **SD_id** (e.g. `"5"`) instead of CS_id. `code_1C` is not supported: trade directions have no 1C code.
 
 **Response:**
 ```json
@@ -606,12 +607,14 @@ All GET methods support pagination (`limit`, `page`), period and sort.
 |--------|-------------|
 | `filter.period.update.from/to` | Period by update date |
 | `filter.period.create.from/to` | Period by creation date |
+| `filter.client.CS_id` / `SD_id` / `code_1C` | Specific clients: a string or an array of strings |
+| `filter.client.active` | `Y` — active, `N` — inactive |
 | `sortBy.name` | Sort: `updatedAt` or `createdAt` |
 | `sortBy.asc` | `true` — ASC, `false` — DESC |
 
 **Conditional filtering:**
 
-In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` and `active` to select specific clients.
+Conditions by `CS_id`, `SD_id`, `code_1C` and `active` are passed inside the `filter.client` object. The same keys placed directly in `filter` are ignored, and the method returns all clients.
 
 **Filter examples:**
 
@@ -685,7 +688,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
         "filter": {
-            "CS_id": "F1-d0_1"
+            "client": { "CS_id": "F1-d0_1" }
         }
     }
 }
@@ -700,7 +703,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
         "filter": {
-            "active": "Y"
+            "client": { "active": "Y" }
         }
     }
 }
@@ -716,12 +719,9 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
         "limit": 100,
         "page": 1,
         "filter": {
-            "active": "Y",
-            "period": {
-                "update": {
-                    "from": "2025-06-01",
-                    "to": "2025-06-30"
-                }
+            "client": {
+                "code_1C": ["000000100", "000000101"],
+                "active": "Y"
             }
         },
         "sortBy": {
@@ -731,6 +731,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
     }
 }
 ```
+> `filter.client` and `filter.period` cannot be combined: when `filter.client` is set, `filter.period` is ignored.
 
 **Response:**
 ```json
@@ -778,6 +779,18 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
                     "CS_id": "1",
                     "SD_id": "1",
                     "code_1C": "CH001"
+                },
+                "clientClass": {
+                    "CS_id": "1",
+                    "SD_id": "1",
+                    "code_1C": "CLS001",
+                    "name": "Class A"
+                },
+                "class": {
+                    "CS_id": "1",
+                    "SD_id": "1",
+                    "code_1C": "CLS001",
+                    "name": "Class A"
                 },
                 "city": {
                     "CS_id": "F1-d0_1",
@@ -843,6 +856,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 | `channel.CS_id` | string | Channel identifier |
 | `channel.SD_id` | string | Channel server ID |
 | `channel.code_1C` | string | Channel 1C code |
+| **clientClass** | object\|null | Client class (`CS_id`, `SD_id`, `code_1C`, `name`); `null` if not set. The `class` field returns the same object |
 | **city** | object | City |
 | `city.CS_id` | string | City identifier |
 | `city.SD_id` | string | City server ID |
@@ -861,6 +875,13 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 ### 9.11. `getAgent` — Agents
 
 **Description:** Returns the list of agents with linked users.
+
+**Filters:**
+
+| Filter | Description |
+|--------|-------------|
+| `filter.agent.CS_id` / `SD_id` / `code_1C` | Specific records: a string or an array of strings |
+| `filter.agent.active` | `Y` — active, `N` — inactive |
 
 **Request:**
 ```json
@@ -918,6 +939,13 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 ### 9.12. `getExpeditor` — Expeditors
 
 **Description:** Returns the list of expeditors.
+
+**Filters:**
+
+| Filter | Description |
+|--------|-------------|
+| `filter.expeditor.CS_id` / `SD_id` / `code_1C` | Specific records: a string or an array of strings |
+| `filter.expeditor.active` | `Y` — active, `N` — inactive |
 
 **Request:**
 ```json
@@ -1035,6 +1063,13 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 
 **Description:** Returns the list of payment types (settlement currencies).
 
+**Filters:**
+
+| Filter | Description |
+|--------|-------------|
+| `filter.currency.CS_id` / `SD_id` / `code_1C` | Specific records: a string or an array of strings |
+| `filter.currency.active` | `Y` — active, `N` — inactive |
+
 **Request:**
 ```json
 {
@@ -1089,7 +1124,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 | `filter.trade` | Filter by trade direction (`CS_id` / `SD_id`) |
 | `filter.paymentType` | Filter by payment type (`CS_id` / `SD_id` / `code_1C`) |
 | `filter.transactionType` | Transaction type (see table below) |
-| `filter.CS_id` / `filter.SD_id` / `filter.code_1C` | Filter by specific payment |
+| `filter.payment.CS_id` / `SD_id` / `code_1C` | Filter by specific payment |
 
 **Transaction types:**
 
@@ -1159,7 +1194,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 }
 ```
 
-> Alternatives for `filter.trade`: you can use **SD_id** (e.g. `"d0_1"`) or **code_1C** (e.g. `"TD001"`) instead of CS_id.
+> Alternatives for `filter.trade`: you can use **SD_id** (e.g. `"1"`) instead of CS_id. `code_1C` is not supported: trade directions have no 1C code.
 
 **Request (filter by payment type):**
 ```json
@@ -1235,6 +1270,11 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
                     "SD_id": "d0_3",
                     "code_1C": "000000003"
                 },
+                "expeditor": {
+                    "CS_id": "F1-d0_5",
+                    "SD_id": "d0_5",
+                    "code_1C": "000000005"
+                },
                 "cashbox": {
                     "CS_id": "F1-1",
                     "SD_id": "1",
@@ -1283,6 +1323,10 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 | `agent.CS_id` | string | Agent identifier |
 | `agent.SD_id` | string | Agent server ID |
 | `agent.code_1C` | string | Agent 1C code |
+| **expeditor** | object | Expeditor who took the payment. The fields are `null` if there is none |
+| `expeditor.CS_id` | string\|null | Expeditor identifier |
+| `expeditor.SD_id` | string\|null | Expeditor server ID |
+| `expeditor.code_1C` | string\|null | Expeditor 1C code |
 | **cashbox** | object | Cashbox |
 | `cashbox.CS_id` | string | Cashbox identifier |
 | `cashbox.SD_id` | string | Cashbox server ID |
@@ -1290,7 +1334,7 @@ In the `filter` block you can specify conditions by `CS_id`, `SD_id`, `code_1C` 
 | **trade** | object | Trade direction |
 | `trade.CS_id` | string | Trade direction identifier |
 | `trade.SD_id` | string | Trade direction server ID |
-| `trade.code_1C` | string\|null | Trade direction 1C code |
+| `trade.code_1C` | null | Always `null`: trade directions have no 1C code |
 | **orders** | array | Linked orders |
 | `orders[].CS_id` | string | Order identifier |
 | `orders[].SD_id` | string | Order server ID |

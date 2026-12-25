@@ -1,5 +1,7 @@
 # GET methods — Orders (9.26–9.28)
 
+**Last updated:** 2026-12-25
+
 [← Back to contents](README.md)
 
 ---
@@ -16,6 +18,7 @@
 | `filter.include` | `sd`, `1c`, `all` — filter by source |
 | `filter.period.date.from/to` | By order date |
 | `filter.period.dateLoad.from/to` | By document date |
+| `filter.period.dateDelivered.from/to` | By delivery date |
 | `filter.period.dateCreate.from/to` | By creation date (with exact time) |
 | `filter.period.orderCreated.from/to` | By record creation date |
 | `filter.period.dateUpdate.from/to` | By update date (from history) |
@@ -24,11 +27,13 @@
 | `filter.store` | By warehouse (`CS_id` / `SD_id` / `code_1C`) |
 | `filter.trade` | By trade direction (`CS_id` / `SD_id`) |
 | `filter.expeditors` | Array of expeditors |
-| `filter.clientCategories` | Array of client categories |
+| `filter.clientCategories` | Array of client categories (`CS_id` / `SD_id`) |
 | `filter.sort.category` | `asc` / `desc` — sort by categories |
 | `params.promotions` | `true` — include promotion data |
-| `filter.CS_id` / `filter.SD_id` / `filter.code_1C` | Filter by specific order |
-| Filter by client | `client.CS_id` / `client.SD_id` / `client.code_1C` |
+| `filter.order.CS_id` / `SD_id` / `code_1C` | Filter by specific order |
+| `filter.client.CS_id` / `SD_id` / `code_1C` | Filter by client |
+
+> `date`, `dateLoad`, `dateDelivered`, `dateCreate` and `orderCreated` cannot be combined with each other: if several are sent, only the first one in this order is used. Both `from` and `to` are required.
 
 **Filter examples:**
 
@@ -166,6 +171,8 @@
 ```
 > Pass an array of statuses. Default `[1]` (new only).  
 > Statuses: `1` — new, `2` — sent, `3` — delivered, `4` — returned, `5` — cancelled (see "Order statuses" table below).
+>
+> [Draft orders](08-set-warehouse-orders.md#draft-orders) (statuses `8` and `9`) are returned only when requested explicitly, e.g. `"status": [8, 9]`.
 
 **9. Filter by warehouse (`filter.store`):**
 ```json
@@ -195,7 +202,7 @@
 }
 ```
 
-> Alternatives for `filter.trade`: you can use **CS_id** (e.g. `"F1-1"`) or **code_1C** (e.g. `"TD001"`) instead of SD_id.
+> Alternatives for `filter.trade`: you can use **CS_id** (e.g. `"F1-1"`) instead of SD_id. `code_1C` is not supported: trade directions have no 1C code.
 
 **11. Filter by expeditors (`filter.expeditors`):**
 ```json
@@ -223,13 +230,13 @@
         "filter": {
             "clientCategories": [
                 { "SD_id": "d0_2" },
-                { "code_1C": "CAT001" }
+                { "SD_id": "d0_3" }
             ]
         }
     }
 }
 ```
-> Array of client categories.
+> Array of client categories; each can be specified by `CS_id` or `SD_id`. `code_1C` is not supported.
 
 **13. Sort by categories (`filter.sort.category`):**
 ```json
@@ -267,28 +274,32 @@
 ```
 > When `promotions: true`, promotion data is included in the response.
 
-**15. Filter by specific order (`filter.CS_id` / `filter.SD_id` / `filter.code_1C`):**
+**15. Filter by specific order (`filter.order`):**
 ```json
 {
     "method": "getOrder",
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
         "filter": {
-            "SD_id": "d0_300"
+            "order": { "SD_id": "d0_300" }
         }
     }
 }
 ```
 
 > Alternatives for order filter: you can use **CS_id** (e.g. `"F1-d0_300"`) or **code_1C** (e.g. `"ORD000001"`) instead of SD_id.
+>
+> When `filter.order` is set, all other filters except `filter.client` are ignored: the order is returned with any status, source, date and agent.
 
-**16. Filter by client (`client`):**
+**16. Filter by client (`filter.client`):**
 ```json
 {
     "method": "getOrder",
     "auth": { "userId": "d0_1", "token": "..." },
     "params": {
-        "client": { "code_1C": "000000100" }
+        "filter": {
+            "client": { "code_1C": "000000100" }
+        }
     }
 }
 ```
@@ -317,8 +328,8 @@
         "limit": 50,
         "page": 1,
         "promotions": true,
-        "client": { "code_1C": "000000100" },
         "filter": {
+            "client": { "code_1C": "000000100" },
             "include": "all",
             "agent": "all",
             "status": [1, 2],
@@ -348,6 +359,8 @@
 | 3 | Delivered |
 | 4 | Returned |
 | 5 | Cancelled |
+| 8 | Draft |
+| 9 | Draft pending approval |
 
 **Request:**
 ```json
@@ -387,6 +400,7 @@
                 },
                 "dateCreate": "2025-06-15 10:00:00",
                 "dateDocument": "2025-06-15 10:00:00",
+                "dateDelivered": "2025-06-16 00:00:00",
                 "totalSumma": 157500.00,
                 "discountSumma": 7500.00,
                 "totalSummaAfterDiscount": 150000.00,
@@ -454,11 +468,13 @@
                         "discount": 5.0,
                         "summa": 142500.00,
                         "returned": 0.0,
+                        "extra_load": 0.0,
                         "block": 1.67
                     }
                 ],
                 "bonus": [],
-                "invoiceNumber": null
+                "invoiceNumber": null,
+                "tags": [1]
             }
         ]
     },
@@ -473,12 +489,13 @@
 | `CS_id` | string | Order external identifier (with branch prefix) |
 | `SD_id` | string | Order internal identifier in SalesDoc |
 | `code_1C` | string | Order code in 1C system |
-| `status` | integer | Order status (1 — new, 2 — sent, 3 — delivered, 4 — returned, 5 — cancelled) |
+| `status` | integer | Order status (1 — new, 2 — sent, 3 — delivered, 4 — returned, 5 — cancelled, 8 — draft, 9 — draft pending approval) |
 | **additionalStatus** | object\|null | Order additional status; `null` if no additional status is set |
 | `additionalStatus.id` | integer | Additional status identifier (see the [`getSubstatus`](06-get-extra.md#950-getsubstatus--additional-statuses-dictionary) dictionary) |
 | `additionalStatus.name` | string\|null | Additional status name; `null` if the status was deleted from the dictionary |
 | `dateCreate` | string | Order creation date and time (`YYYY-MM-DD HH:MM:SS`) |
 | `dateDocument` | string | Order document date (`YYYY-MM-DD HH:MM:SS`) |
+| `dateDelivered` | string\|null | Delivery date |
 | `totalSumma` | float | Order total before discount |
 | `discountSumma` | float | Discount amount |
 | `totalSummaAfterDiscount` | float | Order total after discount |
@@ -525,7 +542,7 @@
 | **trade** | object | Trade direction object |
 | `trade.CS_id` | string | Trade direction external identifier |
 | `trade.SD_id` | string | Trade direction internal identifier |
-| `trade.code_1C` | string\|null | Trade direction 1C code |
+| `trade.code_1C` | null | Always `null`: trade directions have no 1C code |
 | **orderProducts** | array | Order products array |
 | `orderProducts[].product.CS_id` | string | Product external identifier |
 | `orderProducts[].product.SD_id` | string | Product internal identifier |
@@ -537,7 +554,27 @@
 | `orderProducts[].summa` | float | Line total (after discount) |
 | `orderProducts[].returned` | float | Returned quantity |
 | `orderProducts[].block` | float | Quantity in blocks |
-| **bonus** | array | Bonus products array (structure same as `orderProducts`) |
+| `orderProducts[].extra_load` | float | Quantity loaded in addition to the order |
+| `orderProducts[].promotions` | array\|null | Promotions of the line. Only when `params.promotions` = `true`, see below |
+| **bonus** | object\|array | Bonus order; an empty array `[]` if there are no bonuses |
+| `bonus.CS_id` / `bonus.SD_id` | string | Bonus order identifier |
+| `bonus.store` | object | Warehouse (`CS_id`, `SD_id`, `code_1C`) |
+| `bonus.bonusProducts[].product` | object | Bonus product (`CS_id`, `SD_id`, `code_1C`) |
+| `bonus.bonusProducts[].quantity` | float | Quantity |
+| `bonus.bonusProducts[].productPrice` | float | Product price |
+| `bonus.bonusProducts[].bonusId` | string | Bonus identifier, see [`getBonus`](06-get-extra.md#936-getbonus--bonuses) |
+| `tags` | array | Tag identifiers, see [`getTag`](06-get-extra.md#947-gettag--tags). `[]` if there are no tags |
+
+**Promotions (`orderProducts[].promotions`).** Each element describes either a bonus or a discount:
+
+| Field | Type | Description |
+|------|-----|----------|
+| `bonus_id` / `bonus_name` | string | Bonus identifier and name |
+| `bonus_count` | float | Bonus quantity |
+| `discount_id` / `discount_child_id` | string | Discount identifier and discount rule identifier |
+| `discount_name` | string | Discount name |
+| `discount_percent` | float | Discount percent |
+| `discount_amount` | float | Discount amount |
 
 > **Note:** the `additionalStatus` field is present in every order row: it is an `{id, name}` object when an additional status is set, or `null` when the order has no additional status. If the assigned status was deleted from the dictionary, `id` is returned and `name` is `null`.
 
@@ -553,8 +590,11 @@
 |--------|----------|
 | `filter.period.date.from/to` | By return date |
 | `filter.period.dateLoad.from/to` | By document date |
+| `filter.period.dateDelivered.from/to` | By delivery date |
 | `filter.period.dateUpdate.from/to` | By update date (from history) |
 | `filter.status` | Array of statuses (default `[1]`) |
+
+> `date`, `dateLoad` and `dateDelivered` cannot be combined with each other: if several are sent, only the first one in this order is used. Both `from` and `to` are required.
 
 **Filter examples:**
 
@@ -628,7 +668,7 @@
                 "date": {
                     "from": "2025-06-01",
                     "to": "2025-06-30"
-                },
+                }
             }
         }
     }
@@ -649,6 +689,7 @@
                 "status": 1,
                 "date": "2025-06-15 10:00:00",
                 "dateLoad": "2025-06-15",
+                "dateDelivered": "2025-06-15",
                 "totalSumma": 75000.00,
                 "discount": 0.00,
                 "summa": 75000.00,
@@ -679,6 +720,7 @@
                     "code_1C": "WHD001"
                 },
                 "reason": "Expired",
+                "tags": [1],
                 "defectProducts": [
                     {
                         "product": {
@@ -710,11 +752,13 @@
 | `status` | integer | Document status (1–5) |
 | `date` | string | Return date and time |
 | `dateLoad` | string | Document date |
+| `dateDelivered` | string\|null | Delivery date |
 | `totalSumma` | float | Total amount before discount |
 | `discount` | float | Discount amount |
 | `summa` | float | Final amount |
 | `comment` | string | Comment |
 | `reason` | string | Return reason |
+| `tags` | array | Tag identifiers, see [`getTag`](06-get-extra.md#947-gettag--tags). `[]` if there are no tags |
 | **client** | object | Client |
 | `client.CS_id` | string | Client identifier |
 | `client.SD_id` | string | Client server ID |
@@ -746,9 +790,19 @@
 
 ### 9.28. `getOrderReplace` — Exchanges
 
-**Description:** Returns the list of exchange orders (type 3). Structure is the same as `getOrderDefect`.
+**Description:** Returns the list of exchange orders (type 3).
 
-**Filters:** Same as `getOrderDefect` (period, status).
+**Filters:**
+
+| Filter | Description |
+|--------|-------------|
+| `filter.period.date.from/to` | By exchange date |
+| `filter.period.dateLoad.from/to` | By document date |
+| `filter.period.dateDelivered.from/to` | By delivery date |
+| `filter.status` | Array of statuses (default `[1]`) |
+
+> `date`, `dateLoad` and `dateDelivered` cannot be combined with each other: if several are sent, only the first one in this order is used. Both `from` and `to` are required.
+> The `filter.period.dateUpdate` filter is not supported in this method.
 
 **Request:**
 ```json
@@ -770,9 +824,49 @@
 }
 ```
 
-**Response fields:**
+**Response:** document fields are the same as in `getOrderDefect` (see above), with these differences:
 
-> Response structure is the same as `getOrderDefect` (see above), except `type` = `3` (exchange).
+- `type` = `3` (exchange);
+- there is no `tags` field;
+- products are returned in two arrays, `defectProducts` and `replaceProducts`.
+
+```json
+{
+    "CS_id": "F1-d0_450",
+    "SD_id": "d0_450",
+    "code_1C": "REP000001",
+    "type": 3,
+    "status": 1,
+    "defectProducts": [
+        {
+            "product": { "CS_id": "d0_15", "SD_id": "d0_15", "code_1C": "000000015" },
+            "quantity": 5,
+            "price": 15000,
+            "summa": 75000,
+            "volume": 7.5
+        }
+    ],
+    "replaceProducts": [
+        {
+            "product": { "CS_id": "d0_16", "SD_id": "d0_16", "code_1C": "000000016" },
+            "quantity": 5,
+            "price": 15000,
+            "summa": 75000,
+            "volume": 7.5
+        }
+    ]
+}
+```
+
+| Field | Type | Description |
+|------|-----|----------|
+| **defectProducts** | array\|null | Products taken back from the client |
+| **replaceProducts** | array\|null | Products given to the client in exchange |
+| `[].product` | object | Product (`CS_id`, `SD_id`, `code_1C`) |
+| `[].quantity` | float | Quantity |
+| `[].price` | float | Price per unit |
+| `[].summa` | float | Line amount |
+| `[].volume` | float | Volume |
 
 ---
 

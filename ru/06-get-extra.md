@@ -1,4 +1,6 @@
-# 📘 GET-методы — Дополнительные (9.32–9.51)
+# 📘 GET-методы — Дополнительные (9.32–9.56)
+
+**Последнее обновление:** 2026-12-25
 
 [← Назад к оглавлению](README.md)
 
@@ -572,9 +574,10 @@
                 "allowConsig": 0,
                 "comment": "Заявка от агента",
                 "photo": null,
-                "active": "Y",
+                "active": null,
                 "inn": "987654321",
                 "contract": null,
+                "source": null,
                 "createdAt": "2025-06-15 11:00:00",
                 "bankDetails": {
                     "bank": null,
@@ -628,13 +631,14 @@
 | `tel` | string | Телефон |
 | `lon` | float | Долгота (GPS) |
 | `lat` | float | Широта (GPS) |
-| `allowKredit` | integer | Разрешён кредит: `1` — да, `0` — нет |
-| `allowConsig` | integer | Разрешена консигнация: `1` — да, `0` — нет |
+| `allowKredit` | integer | Для заявок всегда `0` |
+| `allowConsig` | integer | Для заявок всегда `0` |
 | `comment` | string | Комментарий |
 | `photo` | string\|null | Фото |
-| `active` | string | Активность |
+| `active` | null | Для заявок всегда `null` |
 | `inn` | string | ИНН |
 | `contract` | string\|null | Номер договора |
+| `source` | string\|null | Откуда пришла заявка: `null` — создана в SalesDoc (веб или мобильное приложение), иначе значение `source` из [`setClientPending`](09-finance-photo-extra.md#155-setclientpending--создатьобновить-заявку-на-клиента) (по умолчанию `v2`) |
 | `createdAt` | string | Дата создания заявки |
 | **bankDetails** | object | Банковские реквизиты |
 | **category** | object | Категория клиента (`CS_id`, `SD_id`, `code_1C`) |
@@ -1356,7 +1360,7 @@
 
 ### 9.47. `getTag` — Теги
 
-**Описание:** Получение списка тегов из справочника `Tag`.
+**Описание:** Получение списка тегов.
 
 **Запрос:**
 ```json
@@ -1375,11 +1379,15 @@
             {
                 "id": 1,
                 "name": "Опт",
+                "type": 2,
+                "type_name": "Клиент",
                 "active": "Y"
             },
             {
                 "id": 2,
                 "name": "Розница",
+                "type": 1,
+                "type_name": "Заказ",
                 "active": "N"
             }
         ]
@@ -1393,6 +1401,8 @@
 |------|-----|----------|
 | `id` | integer | Идентификатор тега |
 | `name` | string | Название тега |
+| `type` | integer | К чему относится тег: `0` — глобальный, `1` — заказ, `2` — клиент |
+| `type_name` | string | Название типа: `Глобальный`, `Заказ`, `Клиент` |
 | `active` | string | Активность: `Y` — активен, `N` — неактивен |
 
 ---
@@ -1470,11 +1480,11 @@
 | **from_filial** | object | Филиал-отправитель |
 | `from_filial.id` | integer | ID филиала |
 | `from_filial.name` | string | Название филиала |
-| `from_filial.filial_id` | string | Внешний код филиала (XML_ID) |
+| `from_filial.filial_id` | string | Код филиала |
 | **to_filial** | object | Филиал-получатель |
 | `to_filial.id` | integer | ID филиала |
 | `to_filial.name` | string | Название филиала |
-| `to_filial.filial_id` | string | Внешний код филиала (XML_ID) |
+| `to_filial.filial_id` | string | Код филиала |
 | `status` | string | Статус перемещения (см. таблицу ниже) |
 | `comment` | string | Комментарий |
 
@@ -1667,6 +1677,401 @@
 | `user` | object\|null | Пользователь, выполнивший изменение (`SD_id`, `login`, `name`); `null`, если пользователь неизвестен |
 
 > **Примечание:** если основной статус заказа меняется, а текущий дополнительный статус не относится к новому основному статусу, дополнительный статус снимается автоматически. Такое изменение тоже попадает в историю — как строка с `newAdditionalStatus: null`.
+
+---
+
+### 9.52. `getClientClass` — Классы клиентов
+
+**Описание:** Получение списка классов клиентов с сортировкой по `sort`, затем по `name`. Класс конкретного клиента возвращает [`getClient`](02-get-references.md#910-getclient--клиенты) в поле `clientClass`.
+
+**Фильтры:**
+
+| Фильтр | Значения | Описание |
+|--------|----------|----------|
+| `filter.clientClass.CS_id` / `SD_id` / `code_1C` | строка или массив строк | Конкретные классы. Если передано несколько идентификаторов, используется только первый в порядке `CS_id`, `SD_id`, `code_1C` |
+| `filter.clientClass.active` | `Y`, `N` | По активности |
+
+**Запрос:**
+```json
+{
+    "method": "getClientClass",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": {
+        "limit": 100,
+        "page": 1,
+        "filter": {
+            "clientClass": { "active": "Y" }
+        }
+    }
+}
+```
+
+**Ответ:**
+```json
+{
+    "status": true,
+    "result": {
+        "clientClass": [
+            {
+                "CS_id": "1",
+                "SD_id": "1",
+                "code_1C": "CLS001",
+                "name": "Класс A",
+                "description": null,
+                "active": "Y",
+                "sort": 100
+            }
+        ]
+    },
+    "pagination": { "limit": 100, "total": 3, "page": 1 }
+}
+```
+
+**Поля ответа:**
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `CS_id` | string | Идентификатор (без префикса филиала, совпадает с `SD_id`) |
+| `SD_id` | string | Серверный ID |
+| `code_1C` | string\|null | Код в 1С |
+| `name` | string | Название класса клиента |
+| `description` | null | Зарезервировано, всегда `null` |
+| `active` | string | Активность: `Y` — активен, `N` — неактивен |
+| `sort` | integer | Порядок сортировки |
+
+---
+
+### 9.53. `getCashboxDisplacement` — Перемещения между кассами
+
+**Описание:** Получение перемещений денег между кассами, в том числе с конвертацией валюты.
+
+**Фильтры:**
+
+| Фильтр | Описание |
+|--------|----------|
+| `filter.date.from` | Начало периода, `YYYY-MM-DD` (включительно, с `00:00:00`) |
+| `filter.date.to` | Конец периода, `YYYY-MM-DD` (включительно, по `23:59:59`) |
+| `filter.dateType` | По какой дате применяется период: `date` — дата перемещения (по умолчанию), `created_at` — дата создания записи |
+
+> Любую из границ можно не указывать. Без `from` и `to` возвращаются все перемещения постранично, а `dateType` игнорируется.
+
+**Запрос:**
+```json
+{
+    "method": "getCashboxDisplacement",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": {
+        "limit": 50,
+        "page": 1,
+        "filter": {
+            "dateType": "created_at",
+            "date": { "from": "2025-06-01", "to": "2025-06-30" }
+        }
+    }
+}
+```
+
+**Ответ:**
+```json
+{
+    "status": true,
+    "result": {
+        "cashboxDisplacement": [
+            {
+                "CS_id": "F1-44",
+                "SD_id": "44",
+                "code_1C": null,
+                "summaFrom": 1265800,
+                "summaTo": 100,
+                "exchangeRate": 12658,
+                "status": "active",
+                "comment": "Инкассация",
+                "date": "2025-06-15 00:00:00",
+                "created_at": "2025-06-15 09:10:00",
+                "cashboxFrom": {
+                    "CS_id": "F1-1",
+                    "SD_id": "1",
+                    "name": "Основная касса",
+                    "code_1C": null
+                },
+                "cashboxTo": {
+                    "CS_id": "F1-2",
+                    "SD_id": "2",
+                    "name": "Валютная касса",
+                    "code_1C": null
+                },
+                "currencyFrom": {
+                    "CS_id": "F1-d0_1",
+                    "SD_id": "d0_1",
+                    "code_1C": "000000001"
+                },
+                "currencyTo": {
+                    "CS_id": "F1-d0_2",
+                    "SD_id": "d0_2",
+                    "code_1C": "000000002"
+                }
+            }
+        ]
+    },
+    "pagination": { "limit": 50, "total": 5, "page": 1 }
+}
+```
+
+**Поля ответа:**
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `CS_id` | string | Внешний идентификатор (с префиксом филиала) |
+| `SD_id` | string | Серверный ID |
+| `code_1C` | null | Всегда `null`: у перемещений нет кода 1С |
+| `summaFrom` | float | Сумма, списанная из кассы-источника, в `currencyFrom` |
+| `summaTo` | float | Сумма, зачисленная в кассу-получатель, в `currencyTo` |
+| `exchangeRate` | float | Курс, по которому выполнено перемещение |
+| `status` | string | `active` — действующее, `cancelled` — отменено в SalesDoc |
+| `comment` | string\|null | Комментарий |
+| `date` | string | Дата перемещения |
+| `created_at` | string | Дата и время создания записи |
+| **cashboxFrom** / **cashboxTo** | object | Касса-источник / касса-получатель (`CS_id`, `SD_id`, `name`; `code_1C` всегда `null`) |
+| **currencyFrom** / **currencyTo** | object | Тип оплаты списанной / зачисленной суммы (`CS_id`, `SD_id`, `code_1C`) |
+
+> **Отменённые перемещения** остаются в ответе со `status: "cancelled"`. Сторнируйте их на своей стороне.
+
+> **Не посчитайте деньги дважды.** Каждое действующее перемещение создаёт также две записи в [`getConsumption`](05-get-finance.md#930-getconsumption--расход--приход): расход и приход. У них `category_parent.code_1C` = `sc4cd`, а `category_child.code_1C` = `sc4cd0` (расход) или `sc4cd1` (приход). Если вы загружаете оба метода, пропускайте эти записи в одном из них. При отмене перемещения обе записи удаляются из `getConsumption`.
+
+**Ошибки валидации:**
+
+| `error.message` | Причина |
+|-----------------|---------|
+| `Invalid date format` | `filter.date.from` или `filter.date.to` — не дата |
+| `Invalid date type` | `filter.dateType` не равен `date` или `created_at` |
+
+---
+
+### 9.54. `getAudioSettings` — Настройки аудиозаписи визитов
+
+**Описание:** Получение режима аудиозаписи визитов: общего для компании и действующего для каждого активного агента. Изменить режим можно методом [`setAudioSettings`](09-finance-photo-extra.md#156-setaudiosettings--изменить-настройки-аудиозаписи-визитов).
+
+**Режимы записи:**
+
+| Режим | Описание |
+|-------|----------|
+| `off` | Запись выключена (по умолчанию) |
+| `optional` | Запись включена, необязательна |
+| `required` | Запись включена и обязательна |
+
+**Запрос:**
+```json
+{
+    "method": "getAudioSettings",
+    "auth": { "userId": "d0_1", "token": "..." }
+}
+```
+
+**Ответ:**
+```json
+{
+    "status": true,
+    "result": {
+        "audioSettings": {
+            "company": { "mode": "optional" },
+            "agent": [
+                {
+                    "CS_id": "F1-d0_3",
+                    "SD_id": "d0_3",
+                    "code_1C": "000000003",
+                    "mode": "required",
+                    "source": "agent"
+                },
+                {
+                    "CS_id": "F1-d0_4",
+                    "SD_id": "d0_4",
+                    "code_1C": "000000004",
+                    "mode": "optional",
+                    "source": "company"
+                }
+            ]
+        }
+    },
+    "pagination": { "limit": 1000, "total": null, "page": 1 }
+}
+```
+
+**Поля ответа:**
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `company.mode` | string | Общий режим компании |
+| **agent** | array | Все активные агенты |
+| `agent[].CS_id` | string | Внешний идентификатор агента (с префиксом) |
+| `agent[].SD_id` | string | Серверный ID агента |
+| `agent[].code_1C` | string\|null | Код агента в 1С |
+| `agent[].mode` | string | Режим, действующий для агента |
+| `agent[].source` | string | Откуда взят режим: `agent` — собственная настройка агента, `company` — общий режим компании |
+
+> Метод всегда возвращает всех активных агентов. `params.limit` и `params.page` не действуют, блок `pagination` не учитывайте.
+
+---
+
+### 9.55. `getAudioRecords` — Аудиозаписи визитов
+
+**Описание:** Получение списка аудиозаписей визитов (только метаданные), сначала новые. Само аудио можно получить методом [`getAudioFile`](#956-getaudiofile--ссылка-на-аудиозапись).
+
+> **Важно:** фильтры передаются в `data`, а не в `params.filter`.
+
+**Фильтры (`data`), все необязательные:**
+
+| Фильтр | Тип | Описание |
+|--------|-----|----------|
+| `date_from` | string | Записано начиная с этой даты (`YYYY-MM-DD` или `YYYY-MM-DD HH:MM:SS`) |
+| `date_to` | string | Записано по эту дату. Дата без времени включает весь день |
+| `agent_id` | string | `SD_id` агента |
+| `client_id` | string | `SD_id` клиента |
+| `visit_id` | string | Идентификатор визита из мобильного приложения (`visit_id` в ответе) |
+| `recording_id` | string | Идентификатор записи |
+| `has_file` | bool | `true` — аудио доступно, `false` — аудио удалено |
+| `duration_from` | int | Минимальная длительность, миллисекунды |
+| `duration_to` | int | Максимальная длительность, миллисекунды |
+
+> Период применяется ко времени начала записи, а не ко времени загрузки. Значение, которое не является датой, игнорируется без ошибки.
+
+**Пагинация:** стандартная, `params.limit` и `params.page`.
+
+**Запрос:**
+```json
+{
+    "method": "getAudioRecords",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": { "limit": 50, "page": 1 },
+    "data": {
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30",
+        "agent_id": "d0_3",
+        "has_file": true
+    }
+}
+```
+
+**Ответ:**
+```json
+{
+    "status": true,
+    "result": {
+        "audioRecord": [
+            {
+                "recording_id": "rec-00001",
+                "visit_id": "mv-00001",
+                "agent": { "SD_id": "d0_3", "CS_id": "F1-d0_3" },
+                "client": { "SD_id": "d0_100", "CS_id": "F1-d0_100" },
+                "start_time": "2026-11-05 09:00:00",
+                "duration_ms": 60000,
+                "size": 4096,
+                "stop_reason": "visit_end",
+                "uploaded_at": "2026-11-05 10:00:00",
+                "available": "Y",
+                "deleted_at": null
+            }
+        ]
+    },
+    "pagination": { "limit": 50, "total": 1, "page": 1 }
+}
+```
+
+**Поля ответа:**
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `recording_id` | string | Идентификатор записи. Может повторяться: одна запись может состоять из нескольких фрагментов |
+| `visit_id` | string\|null | Идентификатор визита из мобильного приложения |
+| **agent** | object | Агент (`SD_id`, `CS_id`) |
+| **client** | object | Клиент (`SD_id`, `CS_id`) |
+| `start_time` | string\|null | Время начала записи |
+| `duration_ms` | integer | Длительность, миллисекунды |
+| `size` | integer | Размер файла, байты |
+| `stop_reason` | string\|null | Почему запись остановлена: `visit_end` — визит завершён, `max_duration` — достигнута максимальная длительность, `interrupted` — запись прервана |
+| `uploaded_at` | string | Дата и время загрузки |
+| `available` | string | `Y` — аудио доступно, `N` — аудио удалено |
+| `deleted_at` | string\|null | Когда аудио удалено |
+
+---
+
+### 9.56. `getAudioFile` — Ссылка на аудиозапись
+
+**Описание:** Получение временной ссылки для скачивания одной аудиозаписи визита. Идентификатор записи возвращает [`getAudioRecords`](#955-getaudiorecords--аудиозаписи-визитов).
+
+**Запрос:**
+```json
+{
+    "method": "getAudioFile",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "data": {
+        "recording_id": "rec-00001",
+        "agent_id": "d0_3",
+        "start_time": "2026-11-05 09:00:00"
+    }
+}
+```
+
+**Поля запроса (`data`):**
+
+| Поле | Тип | Обязательное | Описание |
+|------|-----|:---:|----------|
+| `recording_id` | string | ✅ | Идентификатор записи |
+| `agent_id` | string | ❌ | `SD_id` агента |
+| `start_time` | string | ❌ | Время начала фрагмента, точно как в ответе `getAudioRecords` |
+
+> Одному `recording_id` может соответствовать несколько фрагментов; возвращается самый новый. Чтобы получить конкретный фрагмент, передайте также `agent_id` и `start_time`.
+
+**Ответ (аудио доступно):**
+```json
+{
+    "status": true,
+    "result": {
+        "audio": {
+            "recording_id": "rec-00001",
+            "available": "Y",
+            "url": "https://...",
+            "expires_in": 300,
+            "size": 4096,
+            "content_type": "audio/aac"
+        }
+    }
+}
+```
+
+**Ответ (аудио удалено):**
+```json
+{
+    "status": true,
+    "result": {
+        "audio": {
+            "recording_id": "rec-00001",
+            "available": "N",
+            "deleted_at": "2026-12-05 03:00:00"
+        }
+    }
+}
+```
+
+**Поля ответа:**
+
+| Поле | Тип | Описание |
+|------|-----|----------|
+| `recording_id` | string | Идентификатор записи |
+| `available` | string | `Y` — аудио доступно, `N` — аудио удалено |
+| `url` | string | Временная ссылка для скачивания. Только при `available` = `Y` |
+| `expires_in` | integer | Срок действия ссылки, секунды (300). Только при `available` = `Y` |
+| `size` | integer | Размер файла, байты. Только при `available` = `Y` |
+| `content_type` | string | Тип файла, `audio/aac`. Только при `available` = `Y` |
+| `deleted_at` | string | Когда аудио удалено. Только при `available` = `N` |
+
+> **Не сохраняйте ссылку.** Через 5 минут она перестаёт работать. Храните `recording_id` и запрашивайте новую ссылку, когда она нужна.
+
+**Ошибки:**
+
+| `error.code` | `error.message` | Причина |
+|:---:|-----------------|---------|
+| 404 | `Recording not found` | Такой записи нет или не передан `recording_id` |
+| 503 | `Audio storage unavailable` | Хранилище аудио временно недоступно. Повторите запрос позже |
 
 ---
 

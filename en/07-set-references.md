@@ -1,4 +1,6 @@
-# SET methods — References (10.1–10.21)
+# SET methods — References (10.1–10.22)
+
+**Last updated:** 2026-12-25
 
 [← Back to contents](README.md)
 
@@ -30,7 +32,7 @@ In all SET methods you can use **CS_id**, **SD_id** or **code_1C** to find an ex
 
 1. **CS_id** — unique identifier in our system (search priority).
 2. **SD_id** — internal server ID (if CS_id is not set or not found).
-3. **code_1C** — external code (XML_ID from 1C); **not unique** in our system.
+3. **code_1C** — code from the external system (e.g. 1C); **not unique** in our system.
 
 If no record is found by the given identifiers, a new record is created. For nested objects (e.g. `paymentType`, `valyutaType`, `category`) the same order applies: CS_id → SD_id → code_1C.
 
@@ -261,6 +263,7 @@ If no record is found by the given identifiers, a new record is created. For nes
 | `subCategory` | object | ❌ | Subcategory |
 | `group` | object | ❌ | Product group |
 | `brand` | object | ❌ | Brand |
+| `trade` | object | ❌ | Trade direction. `CS_id` / `SD_id` only, see [`getTradeDirection`](02-get-references.md#918-gettradedirection--trade-directions) |
 | `description` | string\|null | ❌ | Main product description, up to 1000 characters |
 | `description_ru` | string\|null | ❌ | Description in Russian, up to 1000 characters |
 | `description_uz` | string\|null | ❌ | Description in Uzbek, up to 1000 characters |
@@ -500,6 +503,7 @@ The fields `description`, `description_ru` and `description_uz` are optional and
 | `paymentType` | object | ✅ | Payment type (settlement currency) |
 | `valyutaType` | object | ✅ | Currency type |
 
+---
 
 ### 10.13. `setPrice` — Set prices
 
@@ -539,7 +543,7 @@ The fields `description`, `description_ru` and `description_uz` are optional and
 
 ### 10.15. `setAgent` — Create/update agents
 
-**Description:** Create or update agents. When creating a new agent a user is created automatically (ROLE=4).
+**Description:** Create or update agents. When creating a new agent a user is created automatically.
 
 **Request:**
 ```json
@@ -570,7 +574,7 @@ The fields `description`, `description_ru` and `description_uz` are optional and
 
 ### 10.16. `setExpeditor` — Create/update expeditors
 
-**Description:** Create or update expeditors. When creating a new one a user is created automatically (ROLE=10).
+**Description:** Create or update expeditors. When creating a new one a user is created automatically.
 
 **Request:**
 ```json
@@ -641,6 +645,9 @@ The fields `description`, `description_ru` and `description_uz` are optional and
                 "clientChannel": {
                     "code_1C": "CH001"
                 },
+                "clientClass": {
+                    "code_1C": "CLS001"
+                },
                 "territory": {
                     "code_1C": "000000001"
                 },
@@ -684,6 +691,7 @@ The fields `description`, `description_ru` and `description_uz` are optional and
 | `clientCategory` | object | ✅ | Client category (required) |
 | `clientType` | object | ❌ | Client type |
 | `clientChannel` | object | ❌ | Sales channel |
+| `clientClass` | object | ❌ | Client class, see [`setClientClass`](#1022-setclientclass--createupdate-client-classes). `CS_id` / `SD_id` / `code_1C` |
 | `contragent` | object | ❌ | Contragent the client (salepoint) is linked to. **Contragent server only.** `CS_id` / `SD_id` / `code_1C` |
 | `territory` | object | ❌ | Territory (city) |
 | `priceTypeList` | array | ❌ | List of price types for client |
@@ -857,6 +865,55 @@ On an ordinary server the `contragent` field is unavailable, and no new fields a
 | `has_order` | int | ❌ | Order present |
 | `start_datetime` / `end_datetime` | string | ❌ | Start/end time |
 | `lat` / `lng` | float | ❌ | GPS coordinates |
+
+---
+
+### 10.22. `setClientClass` — Create/update client classes
+
+**Description:** Creates or updates client classes. To assign a class to a client, pass the `clientClass` object in [`setClient`](#1017-setclient--createupdate-clients).
+
+**Request:**
+```json
+{
+    "method": "setClientClass",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "data": {
+        "clientClass": [
+            {
+                "code_1C": "CLS001",
+                "name": "Class A",
+                "active": true,
+                "sort": 100
+            }
+        ]
+    }
+}
+```
+
+**Element fields:**
+
+| Field | Type | Required | Description |
+|------|-----|:---:|----------|
+| `CS_id` / `SD_id` / `code_1C` | string | ✅ (one of) | Record identifier. A new record is created by `code_1C` |
+| `name` | string | ✅ (on create) | Client class name |
+| `active` | bool/string | ❌ | Active. If omitted: a new class is active, an existing one keeps its value |
+| `sort` | int | ❌ | Sort order |
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "completed": 1,
+        "error": 0,
+        "data": {
+            "clientClass": [
+                { "CS_id": "1", "SD_id": "1", "code_1C": "CLS001" }
+            ]
+        }
+    }
+}
+```
 
 ---
 

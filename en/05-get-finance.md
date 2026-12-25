@@ -1,5 +1,7 @@
 # GET methods — Finance (9.29–9.31)
 
+**Last updated:** 2026-09-23
+
 [← Back to contents](README.md)
 
 ---

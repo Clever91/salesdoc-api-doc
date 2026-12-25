@@ -1,5 +1,7 @@
 # GET methods — Visits, Warehouses, Stock (9.21–9.25)
 
+**Last updated:** 2026-03-02
+
 [← Back to contents](README.md)
 
 ---

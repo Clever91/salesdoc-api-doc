@@ -1,5 +1,7 @@
 # SalesDoc API V2 — Full documentation
 
+**Last updated:** 2026-12-25
+
 **Russian:** [Full documentation](../ru/README.md)
 
 > **Version:** 2.0  
@@ -18,7 +20,7 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 
 | Document | What it is |
 |----------|------------|
-| **[SalesDoc API V2](README.md)** | *(this document)* The full read/write integration surface (~80 GET/SET methods). |
+| **[SalesDoc API V2](README.md)** | *(this document)* The full read/write integration surface (100+ GET/SET methods). |
 | **[Country Sales API V2](https://github.com/Clever91/countrysale-api-docs/blob/main/en/README.md)** | A focused read API over a country instance: login, filials, agents, clients, visits. |
 | **[API hub](https://github.com/Clever91/salesdoc-docs)** | A landing page that explains both APIs and when to use which. |
 
@@ -32,14 +34,15 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 | Read orders | [getOrder](04-get-orders.md#926-getorder--orders), [getOrderDefect](04-get-orders.md#927-getorderdefect--returns), [getOrderReplace](04-get-orders.md#928-getorderreplace--exchanges) |
 | Create/update order | [setOrder](08-set-warehouse-orders.md#121-setorder--createupdate-order), [setOrderDefect](08-set-warehouse-orders.md#125-setorderdefect--create-return), [setCode](08-set-warehouse-orders.md#124-setcode--set-1c-code-for-documents), [syncOrder](08-set-warehouse-orders.md#126-syncorder--order-sync) |
 | Order additional statuses | [getSubstatus](06-get-extra.md#950-getsubstatus--additional-statuses-dictionary), [setSubstatus](08-set-warehouse-orders.md#127-setsubstatus--change-order-additional-status), [getSubstatusLog](06-get-extra.md#951-getsubstatuslog--additional-status-change-history) |
-| References (clients, products, prices, units, etc.) | [02-get-references](02-get-references.md) (GET 9.1–9.20), [07-set-references](07-set-references.md) (SET 10.1–10.21) |
+| References (clients, products, prices, units, etc.) | [02-get-references](02-get-references.md) (GET 9.1–9.20), [07-set-references](07-set-references.md) (SET 10.1–10.22) |
 | Stock and warehouses | [getStock](03-get-visits-warehouse.md#924-getstock--stock), [getStockForDate](03-get-visits-warehouse.md#925-getstockfordate--stock-by-date), [setStock](08-set-warehouse-orders.md#112-setstock--set-warehouse-stock-inventory), [setPurchase](08-set-warehouse-orders.md#113-setpurchase--goods-receipt), [setMovement](08-set-warehouse-orders.md#114-setmovement--transfer), [setMovementBetweenFilial](08-set-warehouse-orders.md#117-setmovementbetweenfilial--movements-between-filials-draft), [setMovementFilialPending](08-set-warehouse-orders.md#118-setmovementfilialpending--send-inter-filial-movement-to-pending), [setExcretion](08-set-warehouse-orders.md#1110-setexcretion--write-off) |
-| Payments and balance | [getPayment](02-get-references.md#915-getpayment--payments), [getBalance](05-get-finance.md#929-getbalance--client-balances), [setPayment](09-finance-photo-extra.md#131-setpayment--create-payment), [setBalance](09-finance-photo-extra.md#132-setbalance--set-opening-balance), [setCurrentBalance](09-finance-photo-extra.md#133-setcurrentbalance--set-current-balance), [setConsumption](09-finance-photo-extra.md#134-setconsumption--create-expense) |
+| Payments and balance | [getPayment](02-get-references.md#915-getpayment--payments), [getBalance](05-get-finance.md#929-getbalance--client-balances), [setPayment](09-finance-photo-extra.md#131-setpayment--create-payment), [setBalance](09-finance-photo-extra.md#132-setbalance--set-opening-balance), [setCurrentBalance](09-finance-photo-extra.md#133-setcurrentbalance--set-current-balance), [setConsumption](09-finance-photo-extra.md#134-setconsumption--create-expense), [getCashboxDisplacement](06-get-extra.md#953-getcashboxdisplacement--transfers-between-cashboxes), [setShipperPayment](09-finance-photo-extra.md#135-setshipperpayment--create-supplier-payment) |
 | Contragents (legal entities) and their salepoints | [What a contragent is](10-contragent.md), [setContragent](10-contragent.md#171-setcontragent--createupdate-contragents), [getContragent](10-contragent.md#172-getcontragent--contragents-list), [setClient](07-set-references.md#1017-setclient--createupdate-clients) (the `contragent` field) |
 | Inter-filial movement statuses | [getMovementFilialStatus](06-get-extra.md#948-getmovementfilialstatus--inter-filial-movement-statuses) |
 | Latest agent GPS coordinates | [getAgentLastTime](06-get-extra.md#949-getagentlasttime--agent-last-coordinates) |
 | Product photo | [setPhoto](09-finance-photo-extra.md#141-setphoto--upload-product-photo), [getPhoto](09-finance-photo-extra.md#142-getphoto--get-product-photo) |
-| Filials, client requests | [getFilials](09-finance-photo-extra.md#151-getfilials--list-filials), [getClientPending](09-finance-photo-extra.md#153-getclientpending--client-requests), [deleteClientPending](09-finance-photo-extra.md#154-deleteclientpending--delete-client-request) |
+| Visit audio recordings | [getAudioRecords](06-get-extra.md#955-getaudiorecords--visit-audio-recordings), [getAudioFile](06-get-extra.md#956-getaudiofile--link-to-an-audio-recording), [getAudioSettings](06-get-extra.md#954-getaudiosettings--visit-audio-recording-settings), [setAudioSettings](09-finance-photo-extra.md#156-setaudiosettings--change-visit-audio-recording-settings) |
+| Filials, client requests | [getFilials](09-finance-photo-extra.md#151-getfilials--list-filials), [getClientPending](09-finance-photo-extra.md#153-getclientpending--client-requests), [deleteClientPending](09-finance-photo-extra.md#154-deleteclientpending--delete-client-request), [setClientPending](09-finance-photo-extra.md#155-setclientpending--createupdate-client-request) |
 | Store operations log | [getStoreLog](09-finance-photo-extra.md#152-getstorelog--store-operations-log) (available 20:00–07:00) |
 
 ---
@@ -131,7 +134,7 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 
 ---
 
-**Extra GET methods (9.32–9.51):**
+**Extra GET methods (9.32–9.56):**
 
 | #    | Method | Description                |
 | ---- | ------ | -------------------------- |
@@ -154,6 +157,11 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 | 9.49 | [`getAgentLastTime`](06-get-extra.md#949-getagentlasttime--agent-last-coordinates) | Agent last coordinates |
 | 9.50 | [`getSubstatus`](06-get-extra.md#950-getsubstatus--additional-statuses-dictionary) | Additional statuses dictionary |
 | 9.51 | [`getSubstatusLog`](06-get-extra.md#951-getsubstatuslog--additional-status-change-history) | Additional status change history |
+| 9.52 | [`getClientClass`](06-get-extra.md#952-getclientclass--client-classes) | Client classes |
+| 9.53 | [`getCashboxDisplacement`](06-get-extra.md#953-getcashboxdisplacement--transfers-between-cashboxes) | Transfers between cashboxes |
+| 9.54 | [`getAudioSettings`](06-get-extra.md#954-getaudiosettings--visit-audio-recording-settings) | Visit audio recording settings |
+| 9.55 | [`getAudioRecords`](06-get-extra.md#955-getaudiorecords--visit-audio-recordings) | Visit audio recordings |
+| 9.56 | [`getAudioFile`](06-get-extra.md#956-getaudiofile--link-to-an-audio-recording) | Link to an audio recording |
 
 **File:** [06-get-extra.md](06-get-extra.md)
 
@@ -161,7 +169,7 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 
 ### SET methods (write)
 
-**References — SET (10.1–10.21):**
+**References — SET (10.1–10.22):**
 
 | #     | Method | Description                    |
 | ----- | ------ | ------------------------------ |
@@ -184,6 +192,7 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 | 10.19 | [`setTerritory`](07-set-references.md#1019-setterritory--createupdate-territories) | Create/update territories       |
 | 10.20 | [`setBrand`](07-set-references.md#1020-setbrand--createupdate-brands) | Create/update brands            |
 | 10.21 | [`setVisit`](07-set-references.md#1021-setvisit--createupdate-visits) | Create/update visits            |
+| 10.22 | [`setClientClass`](07-set-references.md#1022-setclientclass--createupdate-client-classes) | Create/update client classes |
 
 **File:** [07-set-references.md](07-set-references.md)
 
@@ -224,12 +233,15 @@ model, and `CS_id` / `SD_id` / `code_1C` identifiers with its sibling.
 | 13.2 | [`setBalance`](09-finance-photo-extra.md#132-setbalance--set-opening-balance) | Set opening balance   |
 | 13.3 | [`setCurrentBalance`](09-finance-photo-extra.md#133-setcurrentbalance--set-current-balance) | Set current balance   |
 | 13.4 | [`setConsumption`](09-finance-photo-extra.md#134-setconsumption--create-expense) | Create expense        |
+| 13.5 | [`setShipperPayment`](09-finance-photo-extra.md#135-setshipperpayment--create-supplier-payment) | Create supplier payment |
 | 14.1 | [`setPhoto`](09-finance-photo-extra.md#141-setphoto--upload-product-photo) | Upload product photo  |
 | 14.2 | [`getPhoto`](09-finance-photo-extra.md#142-getphoto--get-product-photo) | Get product photo     |
 | 15.1 | [`getFilials`](09-finance-photo-extra.md#151-getfilials--list-filials) | List filials          |
 | 15.2 | [`getStoreLog`](09-finance-photo-extra.md#152-getstorelog--store-operations-log) | Store operations log  |
 | 15.3 | [`getClientPending`](09-finance-photo-extra.md#153-getclientpending--client-requests) | Client requests       |
 | 15.4 | [`deleteClientPending`](09-finance-photo-extra.md#154-deleteclientpending--delete-client-request) | Delete client request |
+| 15.5 | [`setClientPending`](09-finance-photo-extra.md#155-setclientpending--createupdate-client-request) | Create/update client request |
+| 15.6 | [`setAudioSettings`](09-finance-photo-extra.md#156-setaudiosettings--change-visit-audio-recording-settings) | Change visit audio recording settings |
 
 **File:** [09-finance-photo-extra.md](09-finance-photo-extra.md)
 

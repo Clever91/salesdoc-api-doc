@@ -1,5 +1,7 @@
 # 📘 SalesDoc API V2 — Полная документация
 
+**Последнее обновление:** 2026-12-25
+
 **English:** [Full documentation](../en/README.md)
 
 > **Версия:** 2.0  
@@ -18,7 +20,7 @@
 
 | Документ | Что это |
 |----------|---------|
-| **[SalesDoc API V2](README.md)** | *(этот документ)* Полная интеграция на чтение и запись (~80 методов GET/SET). |
+| **[SalesDoc API V2](README.md)** | *(этот документ)* Полная интеграция на чтение и запись (100+ методов GET/SET). |
 | **[Country Sales API V2](https://github.com/Clever91/countrysale-api-docs/blob/main/ru/README.md)** | Узкий API на чтение по страновой инсталляции: вход, филиалы, агенты, клиенты, визиты. |
 | **[API hub](https://github.com/Clever91/salesdoc-docs)** | Стартовая страница, объясняющая оба API и когда какой применять. |
 
@@ -32,14 +34,15 @@
 | Прочитать заказы | [getOrder](04-get-orders.md#926-getorder--заказы), [getOrderDefect](04-get-orders.md#927-getorderdefect--возвраты), [getOrderReplace](04-get-orders.md#928-getorderreplace--обмены) |
 | Создать/обновить заказ | [setOrder](08-set-warehouse-orders.md#121-setorder--создатьобновить-заказ), [setOrderDefect](08-set-warehouse-orders.md#125-setorderdefect--создать-возврат), [setCode](08-set-warehouse-orders.md#124-setcode--установить-код-1с-для-документов), [syncOrder](08-set-warehouse-orders.md#126-syncorder--синхронизация-заказов) |
 | Дополнительные статусы заказов | [getSubstatus](06-get-extra.md#950-getsubstatus--справочник-дополнительных-статусов), [setSubstatus](08-set-warehouse-orders.md#127-setsubstatus--изменить-дополнительный-статус-заказа), [getSubstatusLog](06-get-extra.md#951-getsubstatuslog--история-изменений-дополнительных-статусов) |
-| Справочники (клиенты, товары, цены, единицы и т.д.) | [02-get-references](02-get-references.md) (GET 9.1–9.20), [07-set-references](07-set-references.md) (SET 10.1–10.21) |
+| Справочники (клиенты, товары, цены, единицы и т.д.) | [02-get-references](02-get-references.md) (GET 9.1–9.20), [07-set-references](07-set-references.md) (SET 10.1–10.22) |
 | Остатки и склады | [getStock](03-get-visits-warehouse.md#924-getstock--остатки), [getStockForDate](03-get-visits-warehouse.md#925-getstockfordate--остатки-на-дату), [setStock](08-set-warehouse-orders.md#112-setstock--установить-складские-остатки-инвентаризация), [setPurchase](08-set-warehouse-orders.md#113-setpurchase--приход-товаров), [setMovement](08-set-warehouse-orders.md#114-setmovement--перемещение-товаров), [setMovementBetweenFilial](08-set-warehouse-orders.md#117-setmovementbetweenfilial--перемещения-между-филиалами-draft), [setMovementFilialPending](08-set-warehouse-orders.md#118-setmovementfilialpending--отправить-межфилиальное-перемещение-в-pending), [setExcretion](08-set-warehouse-orders.md#1110-setexcretion--списание-товара) |
-| Оплаты и баланс | [getPayment](02-get-references.md#915-getpayment--оплаты), [getBalance](05-get-finance.md#929-getbalance--баланс-клиентов), [setPayment](09-finance-photo-extra.md#131-setpayment--создать-оплату), [setBalance](09-finance-photo-extra.md#132-setbalance--установить-начальный-баланс), [setCurrentBalance](09-finance-photo-extra.md#133-setcurrentbalance--установить-текущий-баланс), [setConsumption](09-finance-photo-extra.md#134-setconsumption--создать-расход) |
+| Оплаты и баланс | [getPayment](02-get-references.md#915-getpayment--оплаты), [getBalance](05-get-finance.md#929-getbalance--баланс-клиентов), [setPayment](09-finance-photo-extra.md#131-setpayment--создать-оплату), [setBalance](09-finance-photo-extra.md#132-setbalance--установить-начальный-баланс), [setCurrentBalance](09-finance-photo-extra.md#133-setcurrentbalance--установить-текущий-баланс), [setConsumption](09-finance-photo-extra.md#134-setconsumption--создать-расход), [getCashboxDisplacement](06-get-extra.md#953-getcashboxdisplacement--перемещения-между-кассами), [setShipperPayment](09-finance-photo-extra.md#135-setshipperpayment--создать-оплату-поставщику) |
 | Контрагенты (юрлица) и их торговые точки | [Что такое контрагент](10-contragent.md), [setContragent](10-contragent.md#171-setcontragent--созданиеобновление-контрагентов), [getContragent](10-contragent.md#172-getcontragent--список-контрагентов), [setClient](07-set-references.md#1017-setclient--создатьобновить-клиентов) (поле `contragent`) |
 | Статусы межфилиальных перемещений | [getMovementFilialStatus](06-get-extra.md#948-getmovementfilialstatus--статусы-межфилиальных-перемещений) |
 | Последние GPS-координаты агентов | [getAgentLastTime](06-get-extra.md#949-getagentlasttime--последние-координаты-агентов) |
 | Фото товара | [setPhoto](09-finance-photo-extra.md#141-setphoto--загрузить-фото-товара), [getPhoto](09-finance-photo-extra.md#142-getphoto--получить-фото-товара) |
-| Филиалы, заявки на клиентов | [getFilials](09-finance-photo-extra.md#151-getfilials--получить-список-филиалов), [getClientPending](09-finance-photo-extra.md#153-getclientpending--заявки-на-клиентов), [deleteClientPending](09-finance-photo-extra.md#154-deleteclientpending--удалить-заявку-на-клиента) |
+| Аудиозаписи визитов | [getAudioRecords](06-get-extra.md#955-getaudiorecords--аудиозаписи-визитов), [getAudioFile](06-get-extra.md#956-getaudiofile--ссылка-на-аудиозапись), [getAudioSettings](06-get-extra.md#954-getaudiosettings--настройки-аудиозаписи-визитов), [setAudioSettings](09-finance-photo-extra.md#156-setaudiosettings--изменить-настройки-аудиозаписи-визитов) |
+| Филиалы, заявки на клиентов | [getFilials](09-finance-photo-extra.md#151-getfilials--получить-список-филиалов), [getClientPending](09-finance-photo-extra.md#153-getclientpending--заявки-на-клиентов), [deleteClientPending](09-finance-photo-extra.md#154-deleteclientpending--удалить-заявку-на-клиента), [setClientPending](09-finance-photo-extra.md#155-setclientpending--создатьобновить-заявку-на-клиента) |
 | Журнал складских операций | [getStoreLog](09-finance-photo-extra.md#152-getstorelog--журнал-складских-операций) (доступ 20:00–07:00) |
 
 ---
@@ -135,7 +138,7 @@
 
 ---
 
-**Дополнительные GET-методы (9.32–9.51):**
+**Дополнительные GET-методы (9.32–9.56):**
 
 
 | #    | Метод | Описание                         |
@@ -159,6 +162,11 @@
 | 9.49 | [`getAgentLastTime`](06-get-extra.md#949-getagentlasttime--последние-координаты-агентов) | Последние координаты агентов     |
 | 9.50 | [`getSubstatus`](06-get-extra.md#950-getsubstatus--справочник-дополнительных-статусов) | Справочник дополнительных статусов |
 | 9.51 | [`getSubstatusLog`](06-get-extra.md#951-getsubstatuslog--история-изменений-дополнительных-статусов) | История изменений дополнительных статусов |
+| 9.52 | [`getClientClass`](06-get-extra.md#952-getclientclass--классы-клиентов) | Классы клиентов |
+| 9.53 | [`getCashboxDisplacement`](06-get-extra.md#953-getcashboxdisplacement--перемещения-между-кассами) | Перемещения между кассами |
+| 9.54 | [`getAudioSettings`](06-get-extra.md#954-getaudiosettings--настройки-аудиозаписи-визитов) | Настройки аудиозаписи визитов |
+| 9.55 | [`getAudioRecords`](06-get-extra.md#955-getaudiorecords--аудиозаписи-визитов) | Аудиозаписи визитов |
+| 9.56 | [`getAudioFile`](06-get-extra.md#956-getaudiofile--ссылка-на-аудиозапись) | Ссылка на аудиозапись |
 
 📄 **Файл:** [06-get-extra.md](06-get-extra.md)
 
@@ -166,7 +174,7 @@
 
 ### SET-методы (Запись данных)
 
-**Справочники — SET (10.1–10.21):**
+**Справочники — SET (10.1–10.22):**
 
 
 | #     | Метод | Описание                            |
@@ -190,6 +198,7 @@
 | 10.19 | [`setTerritory`](07-set-references.md#1019-setterritory--создатьобновить-территории) | Создать/обновить территории         |
 | 10.20 | [`setBrand`](07-set-references.md#1020-setbrand--создатьобновить-бренды) | Создать/обновить бренды             |
 | 10.21 | [`setVisit`](07-set-references.md#1021-setvisit--создатьобновить-визиты) | Создать/обновить визиты             |
+| 10.22 | [`setClientClass`](07-set-references.md#1022-setclientclass--создатьобновить-классы-клиентов) | Создать/обновить классы клиентов |
 
 📄 **Файл:** [07-set-references.md](07-set-references.md)
 
@@ -232,12 +241,15 @@
 | 13.2 | [`setBalance`](09-finance-photo-extra.md#132-setbalance--установить-начальный-баланс) | Установить начальный баланс |
 | 13.3 | [`setCurrentBalance`](09-finance-photo-extra.md#133-setcurrentbalance--установить-текущий-баланс) | Установить текущий баланс   |
 | 13.4 | [`setConsumption`](09-finance-photo-extra.md#134-setconsumption--создать-расход) | Создать расход              |
+| 13.5 | [`setShipperPayment`](09-finance-photo-extra.md#135-setshipperpayment--создать-оплату-поставщику) | Создать оплату поставщику |
 | 14.1 | [`setPhoto`](09-finance-photo-extra.md#141-setphoto--загрузить-фото-товара) | Загрузить фото товара       |
 | 14.2 | [`getPhoto`](09-finance-photo-extra.md#142-getphoto--получить-фото-товара) | Получить фото товара        |
 | 15.1 | [`getFilials`](09-finance-photo-extra.md#151-getfilials--получить-список-филиалов) | Список филиалов             |
 | 15.2 | [`getStoreLog`](09-finance-photo-extra.md#152-getstorelog--журнал-складских-операций) | Журнал складских операций   |
 | 15.3 | [`getClientPending`](09-finance-photo-extra.md#153-getclientpending--заявки-на-клиентов) | Заявки на клиентов          |
 | 15.4 | [`deleteClientPending`](09-finance-photo-extra.md#154-deleteclientpending--удалить-заявку-на-клиента) | Удалить заявку на клиента   |
+| 15.5 | [`setClientPending`](09-finance-photo-extra.md#155-setclientpending--создатьобновить-заявку-на-клиента) | Создать/обновить заявку на клиента |
+| 15.6 | [`setAudioSettings`](09-finance-photo-extra.md#156-setaudiosettings--изменить-настройки-аудиозаписи-визитов) | Изменить настройки аудиозаписи визитов |
 
 📄 **Файл:** [09-finance-photo-extra.md](09-finance-photo-extra.md)
 

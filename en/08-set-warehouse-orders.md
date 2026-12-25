@@ -1,5 +1,7 @@
 # SET methods — Warehouse and Orders (11–12)
 
+**Last updated:** 2026-12-25
+
 [← Back to contents](README.md)
 
 ---
@@ -267,7 +269,7 @@
 | `priceType` | object | ✅ | Price type (purchase). CS_id / SD_id / code_1C |
 | `storeFrom` | object | ✅ | Current branch warehouse; **CS_id required** (with branch prefix) |
 | `movingTo` | object | ✅ | Destination branch and warehouse |
-| `movingTo.filialId` | string | ✅ | Branch code (xml_id) |
+| `movingTo.filialId` | string | ✅ | Filial code |
 | `movingTo.storeTo` | object | ✅ | Destination branch warehouse; **CS_id required** |
 | `products` | array | ✅ | Products: identifier, `quantity`, `price` |
 
@@ -316,7 +318,7 @@
 | `commForRcvr` | bool | ❌ | Receiver-comment flag |
 | `priceType` | object | ❌ | Price type. CS_id / SD_id / code_1C (defaults to TYPE=1 if omitted) |
 | `storeFrom` | object | ✅ | Source warehouse. CS_id / SD_id / code_1C |
-| `movingTo.filialId` | string | ✅ | Destination filial XML_ID |
+| `movingTo.filialId` | string | ✅ | Destination filial code |
 | `products` | array | ✅ | Products: identifier, `quantity` (> 0), `price` (>= 0) |
 
 ---
@@ -493,6 +495,7 @@
                 "expeditor": { "code_1C": "000000005" },
                 "priceType": { "code_1C": "000000001" },
                 "warehouse": { "code_1C": "WH001" },
+                "trade": { "SD_id": "1" },
                 "auto_attach_expeditor": false,
                 "debtDateExp": null,
                 "orderProducts": [
@@ -516,17 +519,19 @@
 | Field | Type | Required | Description |
 |------|-----|:---:|----------|
 | `code_1C` / `SD_id` | string | ✅ | Order identifier |
-| `status` | int | ✅ | Status (1-5) |
+| `status` | int | ✅ | Status (1-5). Not required for drafts |
+| `draft` | bool | ❌ | `true` — create the order as a draft, see [Draft orders](#draft-orders) |
 | `dateCreate` | string | ❌ | Creation date |
 | `dateShipment` | string | ❌ | Shipment date |
 | `comment` | string | ❌ | Comment |
 | `consignment` | bool | ❌ | Consignment |
 | `consigDate` | string | ❌ | Consignment date |
 | `client` | object | ✅ | Client |
-| `agent` | object | ✅ | Agent |
+| `agent` | object | ✅ | Agent. If the order has no agent, see [Order without an agent](#order-without-an-agent). The agent must be active if this is required by the [server settings](01-general.md#server-settings-that-affect-requests); otherwise the error is `Agent is not active` |
 | `expeditor` | object | ❌ | Expeditor |
 | `priceType` | object | ✅ | Price type |
 | `warehouse` | object | ✅ | Warehouse |
+| `trade` | object | ❌ | Trade direction. `CS_id` / `SD_id` only, see [`getTradeDirection`](02-get-references.md#918-gettradedirection--trade-directions). Applied only when the order is created. If omitted, the first active trade direction is used |
 | `auto_attach_expeditor` | bool | ❌ | Auto-attach expeditor |
 | `debtDateExp` | string | ❌ | Debt expiry date |
 | `orderProducts` | array | ✅ | Order products |
@@ -551,6 +556,100 @@
 | 3 | Delivered |
 | 4 | Returned |
 | 5 | Cancelled |
+| 8 | Draft |
+| 9 | Draft pending approval |
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "completed": 1,
+        "error": 0,
+        "data": {
+            "order": [
+                {
+                    "CS_id": "F1-d0_300",
+                    "SD_id": "d0_300",
+                    "code_1C": "ORD000001",
+                    "status": 1,
+                    "orderProducts": [
+                        {
+                            "CS_id": "d0_15",
+                            "SD_id": "d0_15",
+                            "code_1C": "000000015",
+                            "quantity": 10,
+                            "price": 15000
+                        }
+                    ]
+                }
+            ]
+        },
+        "failed": []
+    }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `data.order[]` | array | Saved orders: `CS_id`, `SD_id`, `code_1C`, `status`, `orderProducts` |
+| `data.order[].status` | integer | Order status at the moment of saving, before the requested `status` is applied: `1` for a new order, `8` for a draft |
+| `data.order[].warnings` | array | Draft orders only, see [Draft orders](#draft-orders) |
+| `failed` | array | Rejected orders: `CS_id`, `SD_id`, `code_1C`, `error` (message in Russian) and, if applicable, `data` (the part of the request that caused the error) |
+
+> Orders are processed independently: valid orders are saved even if others in the same request have errors. If there is at least one error, the response has `status: false` and `error.code` 400.
+
+#### Order without an agent
+
+Some orders have no sales agent, for example when the client orders directly from the office. The `agent` field is still required, so send this value in it:
+
+```json
+{ "agent": { "SD_id": "d0_0" } }
+```
+
+The order is saved and shown in SalesDoc as an order without an agent.
+
+#### Draft orders
+
+A draft is an order sent for approval. It does not reserve stock, does not change the client's debt and is not a sale until it is turned into an order. Drafts are available only if they are enabled in the [server settings](01-general.md#server-settings-that-affect-requests).
+
+**Create a draft:** add `"draft": true` to the order. The order is saved with status `8`; the `status` field is ignored and may be omitted.
+
+```json
+{
+    "method": "setOrder",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "data": {
+        "order": [
+            {
+                "code_1C": "ORD000002",
+                "draft": true,
+                "dateCreate": "2025-06-15 10:00:00",
+                "client": { "code_1C": "000000100" },
+                "agent": { "code_1C": "000000003" },
+                "priceType": { "code_1C": "000000001" },
+                "warehouse": { "code_1C": "WH001" },
+                "orderProducts": [
+                    { "product": { "code_1C": "000000015" }, "quantity": 10, "price": 15000 }
+                ]
+            }
+        ]
+    }
+}
+```
+
+**How drafts work:**
+
+- **Stock and debt problems are not errors.** The draft is saved, and the problems are listed in `warnings` of the response. Each warning has `code` (e.g. `out of stock`, `not enough balance`), `message` and `details`.
+- **`bonusProducts` are not saved** for a draft.
+- **Update:** a repeated `setOrder` with the same identifier updates the draft, and it stays in status `8`. `draft: true` has no effect on an order that already exists.
+- **A draft pending approval (status `9`) cannot be edited** with `setOrder`. The error is `Order is pending approval (STATUS 9): change it with setStatus`.
+- **Change the status** only with [`setStatus`](#123-setstatus--change-order-status).
+- **Read drafts** with [`getOrder`](04-get-orders.md#926-getorder--orders) and the filter `"status": [8, 9]`.
+
+If drafts are disabled on the server, the order is rejected with the error `Draft orders are disabled for this distributor` (the message language depends on the `Accept-Language` header).
 
 #### On a contragent server
 
@@ -609,6 +708,24 @@ On a **contragent server** the order is automatically linked to the contragent o
 | `code_1C` / `SD_id` | string | ✅ | Order identifier |
 | `status` | int | ✅ | New status |
 | `dateShipment` | string | ❌ | Shipment date (format: Y-m-d) |
+| `comment` | string | ❌ | Reason for rejecting a draft. Used only for the `9` → `8` change |
+
+**Response:** `completed`, `error`, `data.order` — an array with `CS_id`, `SD_id`, `code_1C` and the new `status` of each order. Errors are in `error.data.setStatus[]`.
+
+#### Draft order statuses
+
+For a [draft order](#draft-orders) (status `8` or `9`) the `status` field means the next step of the draft:
+
+| Current status | `status` | Result |
+|:---:|:---:|--------|
+| 8 | 9 | The draft is submitted for approval. If the approval step is off on the server, it becomes an order at once (status `1`) |
+| 8, 9 | 1 | The draft becomes a new order: stock and debt are checked, stock is reserved, the order date changes to today. Prices from the draft are kept |
+| 9 | 8 | Approval is rejected. The reason is taken from `comment` |
+| 8, 9 | 5 | The draft is cancelled |
+
+- If a check fails (stock, debt, inactive product), the order is returned in `error.data.setStatus[]` and stays a draft.
+- Any other status returns the error `Невозможно изменить статус заявки`, and the order does not change.
+- Repeating a request for a status that has already been reached is not an error.
 
 #### On a contragent server
 
@@ -620,7 +737,7 @@ On a **contragent server**, if the order does not yet have a contragent link, on
 
 ### 12.4. `setCode` — Set 1C code for documents
 
-**Description:** Set XML_ID (1C code) for various documents (orders, returns, exchanges, etc.).
+**Description:** Set the code for various documents (orders, returns, exchanges, etc.).
 
 **Request:**
 ```json
@@ -693,11 +810,11 @@ On a **contragent server**, if the order does not yet have a contragent link, on
 |------|-----|:---:|----------|
 | `code_1C` / `SD_id` | string | ✅ (one of) | Return document identifier |
 | `status` | int | ✅ | Status (1–5) |
-| `dateCreate` | string | ❌ | Creation date (`Y-m-d H:i:s`) |
-| `dateDefect` | string | ❌ | Return date (Y-m-d) |
+| `dateCreate` | string | ✅ | Creation date (`Y-m-d H:i:s`) |
+| `dateDefect` | string | ✅ | Return date (Y-m-d) |
 | `comment` | string | ❌ | Comment (return reason) |
 | `client` | object | ✅ | Client. CS_id / SD_id / code_1C |
-| `agent` | object | ✅ | Agent. CS_id / SD_id / code_1C |
+| `agent` | object | ✅ | Agent. CS_id / SD_id / code_1C. The agent must be active if this is required by the [server settings](01-general.md#server-settings-that-affect-requests); otherwise the error is `Agent is not active` |
 | `expeditor` | object | ❌ | Expeditor. CS_id / SD_id / code_1C |
 | `priceType` | object | ✅ | Price type. CS_id / SD_id / code_1C |
 | `warehouse` | object | ✅ | Warehouse. CS_id / SD_id / code_1C |

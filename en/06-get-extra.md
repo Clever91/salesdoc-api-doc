@@ -1,4 +1,6 @@
-# GET methods — Extra (9.32–9.51)
+# GET methods — Extra (9.32–9.56)
+
+**Last updated:** 2026-12-25
 
 [← Back to contents](README.md)
 
@@ -571,9 +573,10 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
                 "allowConsig": 0,
                 "comment": "Request from agent",
                 "photo": null,
-                "active": "Y",
+                "active": null,
                 "inn": "987654321",
                 "contract": null,
+                "source": null,
                 "createdAt": "2025-06-15 11:00:00",
                 "bankDetails": {
                     "bank": null,
@@ -627,13 +630,14 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
 | `tel` | string | Phone |
 | `lon` | float | Longitude (GPS) |
 | `lat` | float | Latitude (GPS) |
-| `allowKredit` | integer | Credit allowed: `1` — yes, `0` — no |
-| `allowConsig` | integer | Consignment allowed: `1` — yes, `0` — no |
+| `allowKredit` | integer | Always `0` for client requests |
+| `allowConsig` | integer | Always `0` for client requests |
 | `comment` | string | Comment |
 | `photo` | string\|null | Photo |
-| `active` | string | Active |
+| `active` | null | Always `null` for client requests |
 | `inn` | string | INN |
 | `contract` | string\|null | Contract number |
+| `source` | string\|null | Where the request comes from: `null` — created in SalesDoc (web or mobile app), otherwise the `source` value sent in [`setClientPending`](09-finance-photo-extra.md#155-setclientpending--createupdate-client-request) (`v2` by default) |
 | `createdAt` | string | Request creation date |
 | **bankDetails** | object | Bank details |
 | **category** | object | Client category (`CS_id`, `SD_id`, `code_1C`) |
@@ -1355,7 +1359,7 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
 
 ### 9.47. `getTag` — Tags
 
-**Description:** Returns tag list from the `Tag` reference table.
+**Description:** Returns the list of tags.
 
 **Request:**
 ```json
@@ -1374,11 +1378,15 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
             {
                 "id": 1,
                 "name": "Wholesale",
+                "type": 2,
+                "type_name": "Клиент",
                 "active": "Y"
             },
             {
                 "id": 2,
                 "name": "Retail",
+                "type": 1,
+                "type_name": "Заказ",
                 "active": "N"
             }
         ]
@@ -1392,6 +1400,8 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
 |------|-----|----------|
 | `id` | integer | Tag identifier |
 | `name` | string | Tag name |
+| `type` | integer | What the tag applies to: `0` — global, `1` — order, `2` — client |
+| `type_name` | string | Type name in Russian: `Глобальный`, `Заказ`, `Клиент` |
 | `active` | string | Activity flag: `Y` — active, `N` — inactive |
 
 ---
@@ -1469,11 +1479,11 @@ covers the inclusive date range `[from, to]`. For a single day, set `from == to`
 | **from_filial** | object | Sender filial |
 | `from_filial.id` | integer | Filial ID |
 | `from_filial.name` | string | Filial name |
-| `from_filial.filial_id` | string | Filial external code (XML_ID) |
+| `from_filial.filial_id` | string | Filial code |
 | **to_filial** | object | Receiver filial |
 | `to_filial.id` | integer | Filial ID |
 | `to_filial.name` | string | Filial name |
-| `to_filial.filial_id` | string | Filial external code (XML_ID) |
+| `to_filial.filial_id` | string | Filial code |
 | `status` | string | Movement status (see table below) |
 | `comment` | string | Comment |
 
@@ -1668,6 +1678,401 @@ The API returns these error messages literally (in Russian):
 | `user` | object\|null | User who made the change (`SD_id`, `login`, `name`); `null` if unknown |
 
 > **Note:** if the main order status changes and the current additional status does not belong to the new main status, the additional status is detached automatically. Such a change also appears in the history — as a row with `newAdditionalStatus: null`.
+
+---
+
+### 9.52. `getClientClass` — Client classes
+
+**Description:** Returns the list of client classes, sorted by `sort`, then by `name`. The class of a specific client is returned by [`getClient`](02-get-references.md#910-getclient--clients) in the `clientClass` field.
+
+**Filters:**
+
+| Filter | Values | Description |
+|--------|--------|-------------|
+| `filter.clientClass.CS_id` / `SD_id` / `code_1C` | string or array of strings | Specific classes. If several identifiers are sent, only the first is used, in the order `CS_id`, `SD_id`, `code_1C` |
+| `filter.clientClass.active` | `Y`, `N` | By activity |
+
+**Request:**
+```json
+{
+    "method": "getClientClass",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": {
+        "limit": 100,
+        "page": 1,
+        "filter": {
+            "clientClass": { "active": "Y" }
+        }
+    }
+}
+```
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "clientClass": [
+            {
+                "CS_id": "1",
+                "SD_id": "1",
+                "code_1C": "CLS001",
+                "name": "Class A",
+                "description": null,
+                "active": "Y",
+                "sort": 100
+            }
+        ]
+    },
+    "pagination": { "limit": 100, "total": 3, "page": 1 }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `CS_id` | string | Identifier (without filial prefix, equal to `SD_id`) |
+| `SD_id` | string | Server ID |
+| `code_1C` | string\|null | 1C code |
+| `name` | string | Client class name |
+| `description` | null | Reserved, always `null` |
+| `active` | string | Active: `Y` — active, `N` — inactive |
+| `sort` | integer | Sort order |
+
+---
+
+### 9.53. `getCashboxDisplacement` — Transfers between cashboxes
+
+**Description:** Returns money transfers between cashboxes, including transfers with currency conversion.
+
+**Filters:**
+
+| Filter | Description |
+|--------|-------------|
+| `filter.date.from` | Period start, `YYYY-MM-DD` (inclusive, from `00:00:00`) |
+| `filter.date.to` | Period end, `YYYY-MM-DD` (inclusive, until `23:59:59`) |
+| `filter.dateType` | Date used for the period: `date` — transfer date (default), `created_at` — record creation date |
+
+> Either bound may be omitted. Without `from` and `to` all transfers are returned page by page, and `dateType` is ignored.
+
+**Request:**
+```json
+{
+    "method": "getCashboxDisplacement",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": {
+        "limit": 50,
+        "page": 1,
+        "filter": {
+            "dateType": "created_at",
+            "date": { "from": "2025-06-01", "to": "2025-06-30" }
+        }
+    }
+}
+```
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "cashboxDisplacement": [
+            {
+                "CS_id": "F1-44",
+                "SD_id": "44",
+                "code_1C": null,
+                "summaFrom": 1265800,
+                "summaTo": 100,
+                "exchangeRate": 12658,
+                "status": "active",
+                "comment": "Cash collection",
+                "date": "2025-06-15 00:00:00",
+                "created_at": "2025-06-15 09:10:00",
+                "cashboxFrom": {
+                    "CS_id": "F1-1",
+                    "SD_id": "1",
+                    "name": "Main cashbox",
+                    "code_1C": null
+                },
+                "cashboxTo": {
+                    "CS_id": "F1-2",
+                    "SD_id": "2",
+                    "name": "Currency cashbox",
+                    "code_1C": null
+                },
+                "currencyFrom": {
+                    "CS_id": "F1-d0_1",
+                    "SD_id": "d0_1",
+                    "code_1C": "000000001"
+                },
+                "currencyTo": {
+                    "CS_id": "F1-d0_2",
+                    "SD_id": "d0_2",
+                    "code_1C": "000000002"
+                }
+            }
+        ]
+    },
+    "pagination": { "limit": 50, "total": 5, "page": 1 }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `CS_id` | string | External identifier (with branch prefix) |
+| `SD_id` | string | Server ID |
+| `code_1C` | null | Always `null`: transfers have no 1C code |
+| `summaFrom` | float | Amount taken from the source cashbox, in `currencyFrom` |
+| `summaTo` | float | Amount received by the target cashbox, in `currencyTo` |
+| `exchangeRate` | float | Exchange rate of the transfer |
+| `status` | string | `active` — valid, `cancelled` — cancelled in SalesDoc |
+| `comment` | string\|null | Comment |
+| `date` | string | Transfer date |
+| `created_at` | string | Record creation date and time |
+| **cashboxFrom** / **cashboxTo** | object | Source / target cashbox (`CS_id`, `SD_id`, `name`; `code_1C` is always `null`) |
+| **currencyFrom** / **currencyTo** | object | Payment type of the source / target amount (`CS_id`, `SD_id`, `code_1C`) |
+
+> **Cancelled transfers** stay in the response with `status: "cancelled"`. Reverse them in your system.
+
+> **Avoid double counting.** Each active transfer also creates two records in [`getConsumption`](05-get-finance.md#930-getconsumption--expense--income): an expense and an income. They have `category_parent.code_1C` = `sc4cd` and `category_child.code_1C` = `sc4cd0` (expense) or `sc4cd1` (income). If you load both methods, skip these records in one of them. When a transfer is cancelled, both records are deleted from `getConsumption`.
+
+**Validation errors:**
+
+| `error.message` | Cause |
+|-----------------|-------|
+| `Invalid date format` | `filter.date.from` or `filter.date.to` is not a valid date |
+| `Invalid date type` | `filter.dateType` is not `date` or `created_at` |
+
+---
+
+### 9.54. `getAudioSettings` — Visit audio recording settings
+
+**Description:** Returns the audio recording mode for visits: the company-wide mode and the effective mode of every active agent. To change the mode, use [`setAudioSettings`](09-finance-photo-extra.md#156-setaudiosettings--change-visit-audio-recording-settings).
+
+**Recording modes:**
+
+| Mode | Description |
+|------|-------------|
+| `off` | Recording is off (default) |
+| `optional` | Recording is on, not mandatory |
+| `required` | Recording is on and mandatory |
+
+**Request:**
+```json
+{
+    "method": "getAudioSettings",
+    "auth": { "userId": "d0_1", "token": "..." }
+}
+```
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "audioSettings": {
+            "company": { "mode": "optional" },
+            "agent": [
+                {
+                    "CS_id": "F1-d0_3",
+                    "SD_id": "d0_3",
+                    "code_1C": "000000003",
+                    "mode": "required",
+                    "source": "agent"
+                },
+                {
+                    "CS_id": "F1-d0_4",
+                    "SD_id": "d0_4",
+                    "code_1C": "000000004",
+                    "mode": "optional",
+                    "source": "company"
+                }
+            ]
+        }
+    },
+    "pagination": { "limit": 1000, "total": null, "page": 1 }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `company.mode` | string | Company-wide mode |
+| **agent** | array | All active agents |
+| `agent[].CS_id` | string | Agent external identifier (with prefix) |
+| `agent[].SD_id` | string | Agent server ID |
+| `agent[].code_1C` | string\|null | Agent 1C code |
+| `agent[].mode` | string | Mode that applies to the agent |
+| `agent[].source` | string | Where the mode comes from: `agent` — the agent's own setting, `company` — the company-wide mode |
+
+> The method always returns all active agents. `params.limit` and `params.page` have no effect; ignore the `pagination` block.
+
+---
+
+### 9.55. `getAudioRecords` — Visit audio recordings
+
+**Description:** Returns the list of visit audio recordings (metadata only), newest first. To get the audio itself, use [`getAudioFile`](#956-getaudiofile--link-to-an-audio-recording).
+
+> **Important:** filters are passed in `data`, not in `params.filter`.
+
+**Filters (`data`), all optional:**
+
+| Filter | Type | Description |
+|--------|------|-------------|
+| `date_from` | string | Recorded from this date (`YYYY-MM-DD` or `YYYY-MM-DD HH:MM:SS`) |
+| `date_to` | string | Recorded up to this date. A date without time includes the whole day |
+| `agent_id` | string | Agent `SD_id` |
+| `client_id` | string | Client `SD_id` |
+| `visit_id` | string | Visit identifier from the mobile app (`visit_id` in the response) |
+| `recording_id` | string | Recording identifier |
+| `has_file` | bool | `true` — audio is available, `false` — audio has been deleted |
+| `duration_from` | int | Minimum duration, milliseconds |
+| `duration_to` | int | Maximum duration, milliseconds |
+
+> The period applies to the recording start time, not the upload time. A value that is not a valid date is ignored without an error.
+
+**Pagination:** standard, `params.limit` and `params.page`.
+
+**Request:**
+```json
+{
+    "method": "getAudioRecords",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "params": { "limit": 50, "page": 1 },
+    "data": {
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30",
+        "agent_id": "d0_3",
+        "has_file": true
+    }
+}
+```
+
+**Response:**
+```json
+{
+    "status": true,
+    "result": {
+        "audioRecord": [
+            {
+                "recording_id": "rec-00001",
+                "visit_id": "mv-00001",
+                "agent": { "SD_id": "d0_3", "CS_id": "F1-d0_3" },
+                "client": { "SD_id": "d0_100", "CS_id": "F1-d0_100" },
+                "start_time": "2026-11-05 09:00:00",
+                "duration_ms": 60000,
+                "size": 4096,
+                "stop_reason": "visit_end",
+                "uploaded_at": "2026-11-05 10:00:00",
+                "available": "Y",
+                "deleted_at": null
+            }
+        ]
+    },
+    "pagination": { "limit": 50, "total": 1, "page": 1 }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `recording_id` | string | Recording identifier. May repeat: one recording can consist of several segments |
+| `visit_id` | string\|null | Visit identifier from the mobile app |
+| **agent** | object | Agent (`SD_id`, `CS_id`) |
+| **client** | object | Client (`SD_id`, `CS_id`) |
+| `start_time` | string\|null | Recording start time |
+| `duration_ms` | integer | Duration, milliseconds |
+| `size` | integer | File size, bytes |
+| `stop_reason` | string\|null | Why recording stopped: `visit_end` — visit finished, `max_duration` — maximum duration reached, `interrupted` — interrupted |
+| `uploaded_at` | string | Upload date and time |
+| `available` | string | `Y` — audio is available, `N` — audio has been deleted |
+| `deleted_at` | string\|null | When the audio was deleted |
+
+---
+
+### 9.56. `getAudioFile` — Link to an audio recording
+
+**Description:** Returns a temporary download link for one visit audio recording. Get the recording identifier from [`getAudioRecords`](#955-getaudiorecords--visit-audio-recordings).
+
+**Request:**
+```json
+{
+    "method": "getAudioFile",
+    "auth": { "userId": "d0_1", "token": "..." },
+    "data": {
+        "recording_id": "rec-00001",
+        "agent_id": "d0_3",
+        "start_time": "2026-11-05 09:00:00"
+    }
+}
+```
+
+**Request fields (`data`):**
+
+| Field | Type | Required | Description |
+|------|-----|:---:|----------|
+| `recording_id` | string | ✅ | Recording identifier |
+| `agent_id` | string | ❌ | Agent `SD_id` |
+| `start_time` | string | ❌ | Segment start time, exactly as returned by `getAudioRecords` |
+
+> `recording_id` alone may match several segments; the newest one is returned. To get a specific segment, also send `agent_id` and `start_time`.
+
+**Response (audio is available):**
+```json
+{
+    "status": true,
+    "result": {
+        "audio": {
+            "recording_id": "rec-00001",
+            "available": "Y",
+            "url": "https://...",
+            "expires_in": 300,
+            "size": 4096,
+            "content_type": "audio/aac"
+        }
+    }
+}
+```
+
+**Response (audio has been deleted):**
+```json
+{
+    "status": true,
+    "result": {
+        "audio": {
+            "recording_id": "rec-00001",
+            "available": "N",
+            "deleted_at": "2026-12-05 03:00:00"
+        }
+    }
+}
+```
+
+**Response fields:**
+
+| Field | Type | Description |
+|------|-----|----------|
+| `recording_id` | string | Recording identifier |
+| `available` | string | `Y` — audio is available, `N` — audio has been deleted |
+| `url` | string | Temporary download link. Only when `available` = `Y` |
+| `expires_in` | integer | Link lifetime, seconds (300). Only when `available` = `Y` |
+| `size` | integer | File size, bytes. Only when `available` = `Y` |
+| `content_type` | string | File type, `audio/aac`. Only when `available` = `Y` |
+| `deleted_at` | string | When the audio was deleted. Only when `available` = `N` |
+
+> **Do not store the link.** It stops working after 5 minutes. Store `recording_id` and request a new link when you need it.
+
+**Errors:**
+
+| `error.code` | `error.message` | Cause |
+|:---:|-----------------|-------|
+| 404 | `Recording not found` | No such recording, or `recording_id` is missing |
+| 503 | `Audio storage unavailable` | The audio storage is temporarily unavailable. Repeat the request later |
 
 ---
 
